@@ -4,7 +4,7 @@
 
 | Name                                                             |    Stmts |     Miss |   Branch |   BrPart |   Cover |   Missing |
 |----------------------------------------------------------------- | -------: | -------: | -------: | -------: | ------: | --------: |
-| custom\_components/ha\_hatch/\_\_init\_\_.py                     |       37 |        1 |        4 |        2 |     93% |50-\>53, 58, 65-\>68 |
+| custom\_components/ha\_hatch/\_\_init\_\_.py                     |       52 |        1 |       10 |        3 |     94% |52-\>55, 93-\>86, 102, 109-\>112 |
 | custom\_components/ha\_hatch/alarm.py                            |      174 |       24 |       92 |       17 |     82% |50, 72-73, 86, 102-106, 125, 141, 180, 182, 219, 225, 246-247, 255, 265, 269, 281, 313, 317, 321 |
 | custom\_components/ha\_hatch/binary\_sensor.py                   |       25 |        1 |        2 |        1 |     93% |        57 |
 | custom\_components/ha\_hatch/commands.py                         |       41 |        0 |        2 |        0 |    100% |           |
@@ -15,7 +15,7 @@
 | custom\_components/ha\_hatch/favorite\_slots.py                  |       77 |        0 |       24 |        1 |     99% | 235-\>223 |
 | custom\_components/ha\_hatch/favorites.py                        |        9 |        0 |        2 |        0 |    100% |           |
 | custom\_components/ha\_hatch/hatch\_data\_update\_coordinator.py |      239 |        4 |       58 |        3 |     98% |170, 212, 318, 321, 547-\>exit |
-| custom\_components/ha\_hatch/hatch\_entity.py                    |       32 |        0 |        2 |        0 |    100% |           |
+| custom\_components/ha\_hatch/hatch\_entity.py                    |       31 |        0 |        2 |        0 |    100% |           |
 | custom\_components/ha\_hatch/light.py                            |       32 |        0 |       10 |        0 |    100% |           |
 | custom\_components/ha\_hatch/light\_rest\_entity.py              |       41 |        0 |        4 |        0 |    100% |           |
 | custom\_components/ha\_hatch/light\_restoreiot\_entity.py        |       50 |        0 |        6 |        1 |     98% |   85-\>92 |
@@ -34,7 +34,7 @@
 | custom\_components/ha\_hatch/services.py                         |       86 |       15 |       36 |        9 |     77% |31, 49-50, 59, 63, 101-\>94, 106-114, 124, 145-147, 161, 172 |
 | custom\_components/ha\_hatch/switch.py                           |      141 |       15 |       32 |        4 |     87% |97-98, 111-112, 157, 162, 191, 255-259, 271, 282, 292 |
 | custom\_components/ha\_hatch/time.py                             |      113 |       14 |       30 |        2 |     85% |114-115, 128-129, 217-221, 241-245 |
-| **TOTAL**                                                        | **2404** |  **105** |  **580** |   **63** | **93%** |           |
+| **TOTAL**                                                        | **2418** |  **105** |  **586** |   **64** | **94%** |           |
 
 
 ## Setup coverage badge
