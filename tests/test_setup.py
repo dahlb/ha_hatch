@@ -41,7 +41,7 @@ ALARM = {
     "active": True,
     "enabled": True,
     "type": "alarm",
-    "macAddress": "AA:00:00:00:06:00",
+    "macAddress": "AA:00:00:00:00:06",
     "startTime": "2026-05-08T06:30:00",
     "endTime": "2026-05-08T07:00:00",
     "daysOfWeek": 62,
@@ -164,7 +164,7 @@ class Household:
 
     def _add(self, device_class: type, name: str, state: dict[str, Any]) -> Any:
         index = len(self.devices) + 1
-        device, client = build_device(device_class, f"thing-{name}", f"AA:00:00:00:0{index}:00")
+        device, client = build_device(device_class, f"thing-{name}", f"AA:00:00:00:00:0{index}")
         device.device_name = name.capitalize()
         device._update_local_state(state)
         client.published.clear()
@@ -251,6 +251,54 @@ async def test_states_reflect_the_devices(
     assert hass.states.get(_entity_id(hass, "light", "thing-riot_light")).state == "on"
     assert hass.states.get(_entity_id(hass, "light", "thing-riot_clock")).state == "on"
     assert hass.states.get(_entity_id(hass, "switch", "thing-riot_toddler_lock")).state == "off"
+
+
+async def test_each_device_is_registered_with_its_own_mac(
+    hass: HomeAssistant, loaded: tuple[MockConfigEntry, Household]
+) -> None:
+    """Devices whose MACs differ only in the last digit stay separate devices."""
+    entry, household = loaded
+    device_registry = dr.async_get(hass)
+    for device in household.devices:
+        registered = device_registry.async_get_device_by_identifier(
+            (DOMAIN, device.thing_name), entry.entry_id
+        )
+        assert registered is not None, device.thing_name
+        assert registered.identifiers == {(DOMAIN, device.thing_name)}
+        assert registered.connections == {(dr.CONNECTION_NETWORK_MAC, dr.format_mac(device.mac))}
+
+
+async def test_setup_removes_the_derived_mac_from_existing_devices(hass: HomeAssistant) -> None:
+    """A device registered by an earlier version loses its derived "...0" MAC."""
+    household = Household()
+    plus = next(device for device in household.devices if device.thing_name == "thing-plus")
+    entry = MockConfigEntry(
+        domain=DOMAIN,
+        title=EMAIL,
+        unique_id=EMAIL,
+        version=CONFIG_FLOW_VERSION,
+        data={CONF_EMAIL: EMAIL, CONF_PASSWORD: "password"},
+    )
+    entry.add_to_hass(hass)
+    real = (dr.CONNECTION_NETWORK_MAC, dr.format_mac(plus.mac))
+    derived = (dr.CONNECTION_NETWORK_MAC, dr.format_mac(f"{plus.mac[:-1]}0"))
+    device_registry = dr.async_get(hass)
+    existing = device_registry.async_get_or_create(
+        config_entry_id=entry.entry_id,
+        identifiers={(DOMAIN, plus.thing_name)},
+        connections={real, derived},
+    )
+
+    with (
+        patch.object(coordinator_module, "get_rest_devices", household.get_rest_devices),
+        patch.object(coordinator_module, "async_get_clientsession"),
+    ):
+        assert await hass.config_entries.async_setup(entry.entry_id)
+        await hass.async_block_till_done()
+
+    device = device_registry.async_get(existing.id)
+    assert device is not None
+    assert device.connections == {real}
 
 
 async def test_entities_are_named_after_their_device(

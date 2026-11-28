@@ -4,11 +4,12 @@ import logging
 
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import CONF_EMAIL, CONF_PASSWORD
-from homeassistant.core import HomeAssistant
+from homeassistant.core import HomeAssistant, callback
+from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers.storage import Store
 from homeassistant.helpers.typing import ConfigType
 
-from .const import PLATFORMS
+from .const import DOMAIN, PLATFORMS
 from .hatch_data_update_coordinator import (
     FAVORITE_SLOTS_STORE_VERSION,
     RESTORE_ALARM_SLOTS_STORE_VERSION,
@@ -43,6 +44,7 @@ async def async_setup_entry(hass: HomeAssistant, config_entry: HatchConfigEntry)
     await coordinator.async_load_restore_alarm_slots()
     await coordinator.async_load_favorite_slots()
     await coordinator.async_config_entry_first_refresh()
+    async_remove_derived_mac_connections(hass, config_entry)
 
     await hass.config_entries.async_forward_entry_setups(config_entry, PLATFORMS)
     coordinator.async_start_alarm_refresh()
@@ -51,6 +53,48 @@ async def async_setup_entry(hass: HomeAssistant, config_entry: HatchConfigEntry)
         config_entry.add_update_listener(async_update_options)
 
     return True
+
+
+def derived_mac_connection(mac: str) -> tuple[str, str]:
+    """Return the MAC connection that earlier versions derived from a device's MAC.
+
+    They also registered the device's MAC with its last digit replaced by 0,
+    which merged devices whose MACs differ only in that digit.
+
+    Args:
+        mac: The MAC address Hatch reports for the device.
+
+    Returns:
+        The derived connection.
+    """
+    return (dr.CONNECTION_NETWORK_MAC, dr.format_mac(f"{mac[:-1]}0"))
+
+
+@callback
+def async_remove_derived_mac_connections(
+    hass: HomeAssistant, config_entry: HatchConfigEntry
+) -> None:
+    """Remove the derived MAC connection from this account's registered devices.
+
+    Devices are now registered with only the MAC that Hatch reports.
+
+    Args:
+        hass: Home Assistant instance.
+        config_entry: The account's config entry.
+    """
+    device_registry = dr.async_get(hass)
+    for rest_device in config_entry.runtime_data.rest_devices:
+        device = device_registry.async_get_device_by_identifier(
+            (DOMAIN, rest_device.thing_name), config_entry.entry_id
+        )
+        if device is None:
+            continue
+        derived = derived_mac_connection(rest_device.mac)
+        if derived in device.connections and derived[1] != dr.format_mac(rest_device.mac):
+            _LOGGER.debug("Removing derived MAC %s from %s", derived[1], rest_device.device_name)
+            device_registry.async_update_device(
+                device.id, new_connections=device.connections - {derived}
+            )
 
 
 async def async_update_options(hass: HomeAssistant, config_entry: ConfigEntry) -> None:

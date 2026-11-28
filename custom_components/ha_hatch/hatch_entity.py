@@ -69,18 +69,8 @@ class HatchEntity[DeviceT: ShadowClientSubscriberMixin](
         self._attr_translation_key = translation_key or entity_translation_key(entity_type)
         if translation_placeholders is not None:
             self._attr_translation_placeholders = dict(translation_placeholders)
-        connections = {
-            (
-                dr.CONNECTION_NETWORK_MAC,
-                self.rest_device.mac.lower(),
-            ),  # api reported mac address
-            (
-                dr.CONNECTION_NETWORK_MAC,
-                f"{self.rest_device.mac[:-1].lower()}0",
-            ),  # device network detected mac address
-        }
         self._attr_device_info = DeviceInfo(
-            connections=connections,
+            connections={(dr.CONNECTION_NETWORK_MAC, dr.format_mac(self.rest_device.mac))},
             identifiers={(DOMAIN, thing_name)},
             manufacturer="Hatch",
             model=self.rest_device.__class__.__name__,
