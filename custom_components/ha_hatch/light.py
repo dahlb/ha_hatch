@@ -18,6 +18,8 @@ from .light_riot_entity import LightRiotEntity
 from .restore_entities import RestoreClockLight, RestoreLight
 
 _LOGGER = getLogger(__name__)
+# The coordinator does the updating; commands need no limit.
+PARALLEL_UPDATES = 0
 
 
 async def async_setup_entry(

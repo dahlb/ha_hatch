@@ -10,6 +10,7 @@ from __future__ import annotations
 from collections.abc import Iterator
 from concurrent.futures import Future
 from copy import deepcopy
+import importlib
 import json
 from pathlib import Path
 from typing import Any
@@ -18,7 +19,7 @@ from unittest.mock import MagicMock, patch
 from hatch_rest_api import RestBaby, RestIot, RestMini, RestoreIot, RestoreV5, RestPlus
 from hatch_rest_api.const import CUSTOM_COLOR_ID, RIOT_FLAGS_CLOCK_ON
 from homeassistant.config_entries import ConfigEntryState
-from homeassistant.const import CONF_EMAIL, CONF_PASSWORD
+from homeassistant.const import CONF_EMAIL, CONF_PASSWORD, EntityCategory
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import device_registry as dr, entity_registry as er
 import pytest
@@ -29,7 +30,7 @@ from custom_components.ha_hatch import (
     diagnostics,
     hatch_data_update_coordinator as coordinator_module,
 )
-from custom_components.ha_hatch.const import CONFIG_FLOW_VERSION, DOMAIN
+from custom_components.ha_hatch.const import CONFIG_FLOW_VERSION, DOMAIN, PLATFORMS
 
 from .conftest import FAKE_AUTH_TOKEN, StubShadowClient, build_device
 
@@ -301,6 +302,36 @@ async def test_setup_removes_the_derived_mac_from_existing_devices(hass: HomeAss
     assert device.connections == {real}
 
 
+@pytest.mark.parametrize(
+    ("platform", "unique_id", "category"),
+    [
+        ("binary_sensor", "thing-riot_wifi", EntityCategory.DIAGNOSTIC),
+        ("sensor", "thing-plus_battery", EntityCategory.DIAGNOSTIC),
+        ("sensor", "thing-riot_charging_status", EntityCategory.DIAGNOSTIC),
+        ("switch", "thing-riot_toddler_lock", EntityCategory.CONFIG),
+        ("switch", "thing-v5_clock_tap_to_show", EntityCategory.CONFIG),
+        ("select", "thing-v5_clock_mode", EntityCategory.CONFIG),
+        ("number", "thing-v5_clock_daytime_brightness", EntityCategory.CONFIG),
+        ("number", "thing-v5_clock_nighttime_brightness", EntityCategory.CONFIG),
+        ("time", "thing-v5_clock_turn_on_at", EntityCategory.CONFIG),
+        ("time", "thing-v5_clock_turn_off_at", EntityCategory.CONFIG),
+        ("switch", "thing-plus_power_switch", None),
+        ("light", "thing-riot_light", None),
+    ],
+)
+async def test_settings_and_diagnostics_have_an_entity_category(
+    hass: HomeAssistant,
+    loaded: tuple[MockConfigEntry, Household],
+    platform: str,
+    unique_id: str,
+    category: EntityCategory | None,
+) -> None:
+    """Settings and diagnostics are categorized; the main controls are not."""
+    registry_entry = er.async_get(hass).async_get(_entity_id(hass, platform, unique_id))
+    assert registry_entry is not None
+    assert registry_entry.entity_category is category
+
+
 async def test_entities_are_named_after_their_device(
     hass: HomeAssistant, loaded: tuple[MockConfigEntry, Household]
 ) -> None:
@@ -468,3 +499,10 @@ async def test_two_accounts_keep_their_own_devices(
     assert first_entry.state is ConfigEntryState.LOADED
     assert hass.states.get(first_entity).state != "unavailable"
     assert hass.states.get(second_entity).state == "unavailable"
+
+
+@pytest.mark.parametrize("platform", [platform.value for platform in PLATFORMS])
+def test_platforms_do_not_limit_parallel_updates(platform: str) -> None:
+    """Every platform sets PARALLEL_UPDATES = 0, as coordinator-based platforms should."""
+    module = importlib.import_module(f"custom_components.ha_hatch.{platform}")
+    assert module.PARALLEL_UPDATES == 0

@@ -16,6 +16,8 @@ from .media_riot_entity import MediaRiotEntity
 from .restore_entities import RestoreSound
 
 _LOGGER = logging.getLogger(__name__)
+# The coordinator does the updating; commands need no limit.
+PARALLEL_UPDATES = 0
 
 
 def choose_media_entity(

@@ -11,6 +11,7 @@ from hatch_rest_api.const import (
     CLOCK_TURN_OFF_MODE_NEVER,
 )
 from homeassistant.components.select import SelectEntity
+from homeassistant.const import EntityCategory
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
@@ -20,6 +21,8 @@ from .hatch_entity import HatchEntity
 from .restore_entities import RestoreClockMode, RestoreRoutineStep
 
 _LOGGER = logging.getLogger(__name__)
+# The coordinator does the updating; commands need no limit.
+PARALLEL_UPDATES = 0
 
 MODE_ALWAYS_ON = "Always On"
 MODE_ALWAYS_OFF = "Always Off"
@@ -60,6 +63,7 @@ async def async_setup_entry(
 class ClockModeSelect(HatchEntity[RestoreV5], SelectEntity):
     """Clock mode select."""
 
+    _attr_entity_category = EntityCategory.CONFIG
     _attr_icon = "mdi:clock-time-four-outline"
 
     def __init__(self, coordinator: HatchDataUpdateCoordinator, thing_name: str) -> None:
