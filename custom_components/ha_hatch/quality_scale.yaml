@@ -7,11 +7,7 @@ rules:
       Devices push their state over MQTT. The coordinator only logs in again
       shortly before the AWS credentials expire, about hourly, and alarms are
       refreshed every 10 minutes.
-  brands:
-    status: todo
-    comment: >
-      Hatch has no brand images in the integration yet; add brand/icon.png and
-      brand/logo.png to custom_components/ha_hatch.
+  brands: done
   common-modules: done
   config-flow: done
   config-flow-test-coverage: done
@@ -67,11 +63,7 @@ rules:
   docs-supported-functions: done
   docs-troubleshooting: done
   docs-use-cases: done
-  dynamic-devices:
-    status: todo
-    comment: >
-      Entities are created when the integration loads; a device added in the
-      Hatch app needs a reload before it gets entities.
+  dynamic-devices: done
   entity-category: done
   entity-device-class: done
   entity-disabled-by-default:
@@ -98,12 +90,7 @@ rules:
     comment: >
       A mismatched awscrt version only backs off for an hour and logs; a repair
       issue would tell the user what to fix.
-  stale-devices:
-    status: todo
-    comment: >
-      A device removed from the Hatch account keeps its device and entities in
-      Home Assistant, shown as unavailable, and its device page offers no way
-      to delete it.
+  stale-devices: done
 
   # Platinum
   async-dependency: done

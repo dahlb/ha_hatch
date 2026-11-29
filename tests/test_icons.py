@@ -33,3 +33,12 @@ def test_each_icon_belongs_to_a_translated_entity(
 def test_the_playing_sensor_shows_stop_while_nothing_plays() -> None:
     """The original Restore's Playing sensor reads "none" when idle."""
     assert ICONS["entity"]["sensor"]["playing"]["state"] == {"none": "mdi:stop-circle-outline"}
+
+
+@pytest.mark.parametrize(("name", "size"), [("icon.png", 256), ("icon@2x.png", 512)])
+def test_brand_icons_are_square_pngs(name: str, size: int) -> None:
+    """The brand icons Home Assistant shows for the integration are the expected PNGs."""
+    header = (INTEGRATION / "brand" / name).read_bytes()[:24]
+    assert header[:8] == b"\x89PNG\r\n\x1a\n"
+    width, height = int.from_bytes(header[16:20]), int.from_bytes(header[20:24])
+    assert (width, height) == (size, size)
