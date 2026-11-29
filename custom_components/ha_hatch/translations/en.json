@@ -73,6 +73,42 @@
     },
     "sound_not_supported": {
       "message": "{target} can't play sound modes; choose one of its favorites as the source instead."
+    },
+    "retry_backoff": {
+      "message": "Waiting until {retry_at} before logging in to Hatch again."
+    },
+    "auth_failed": {
+      "message": "Hatch rejected the saved email and password."
+    },
+    "rate_limited": {
+      "message": "Hatch rate-limited this account ({error}). Logging in again later."
+    },
+    "awscrt_mismatch": {
+      "message": "The installed awscrt package doesn't match its native library ({error})."
+    },
+    "update_failed": {
+      "message": "Could not connect to Hatch ({error})."
+    },
+    "device_unavailable": {
+      "message": "Hatch device {target} is not available."
+    },
+    "unknown_sound": {
+      "message": "{sound} is not one of this Restore's sounds."
+    },
+    "favorite_gone": {
+      "message": "The Hatch favorite for {entity_id} no longer exists."
+    },
+    "no_alarm_targets": {
+      "message": "Target at least one Hatch alarm entity."
+    },
+    "alarm_weekdays_unsupported": {
+      "message": "{target} does not support alarm weekdays."
+    },
+    "not_an_alarm": {
+      "message": "{entity_id} is not a Hatch alarm entity."
+    },
+    "alarm_device_not_loaded": {
+      "message": "{entity_id} belongs to a Hatch device that is not loaded."
     }
   },
   "entity": {
@@ -127,7 +163,12 @@
         "name": "Battery"
       },
       "charging_status": {
-        "name": "Charging Status"
+        "name": "Charging Status",
+        "state": {
+          "not_charging": "Not Charging",
+          "charging_plugged_in": "Charging, plugged in",
+          "charging_on_base": "Charging, on base"
+        }
       },
       "firmware_version": {
         "name": "Firmware Version"
@@ -172,6 +213,12 @@
       "clock_turn_on_at": {
         "name": "Clock Turn On At"
       }
+    }
+  },
+  "issues": {
+    "awscrt_version_mismatch": {
+      "title": "Hatch can't connect: awscrt version mismatch",
+      "description": "The installed `awscrt` Python package doesn't match its native library, so Hatch can't open its cloud connection. This usually happens after Home Assistant or another integration installs a different `awscrt` version. The integration retries every hour, backing off to every 12 hours.\n\nRestart Home Assistant. If this comes back, check which other integrations require `awscrt` and report it in the ha_hatch issue tracker, with the debug log attached."
     }
   }
 }

@@ -42,6 +42,12 @@
       "battery": {
         "default": "mdi:battery"
       },
+      "charging_status": {
+        "default": "mdi:power-plug",
+        "state": {
+          "not_charging": "mdi:power-plug-off"
+        }
+      },
       "firmware_version": {
         "default": "mdi:chip"
       },

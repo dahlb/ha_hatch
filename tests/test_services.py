@@ -77,11 +77,14 @@ async def test_a_device_without_alarms_is_rejected(restore: RestoreFixture) -> N
             "_alarm_targets_from_service_call",
             return_value={("thing-rest", "7"): (restore.coordinator, rest, "7")},
         ),
-        pytest.raises(ServiceValidationError, match="does not support alarm weekdays"),
+        pytest.raises(ServiceValidationError) as raised,
     ):
         await services._async_set_alarm_weekdays(
             cast("HomeAssistant", SimpleNamespace()), cast("ServiceCall", call)
         )
+
+    assert raised.value.translation_key == "alarm_weekdays_unsupported"
+    assert raised.value.translation_placeholders == {"target": "Rest"}
 
     assert rest.method_calls == []
 
@@ -106,13 +109,14 @@ def test_an_alarm_of_an_account_that_is_not_loaded_is_rejected(
     restore: RestoreFixture, state: ConfigEntryState
 ) -> None:
     """The alarm's own config entry must be loaded for the service to reach it."""
-    with pytest.raises(ServiceValidationError, match="not loaded"):
+    with pytest.raises(ServiceValidationError) as raised:
         services._alarm_target_from_entity_id(
             _hass_with(restore.coordinator, state),
             _registry_with(f"{RESTORE_THING}_restore_alarm_1002_switch"),
             "switch.bedroom_alarm_1",
             raise_if_not_alarm=True,
         )
+    assert raised.value.translation_key == "alarm_device_not_loaded"
 
 
 def test_other_restore_entities_are_not_alarms(restore: RestoreFixture) -> None:

@@ -61,30 +61,12 @@ rules:
   dynamic-devices: done
   entity-category: done
   entity-device-class: done
-  entity-disabled-by-default:
-    status: todo
-    comment: >
-      Less used entities, such as the original Restore's firmware version and
-      Wifi signal sensors, could be disabled by default.
+  entity-disabled-by-default: done
   entity-translations: done
-  exception-translations:
-    status: todo
-    comment: >
-      Command failures and the alarm sound error are translated; the
-      set_alarm_weekdays service and the original Restore's errors still raise
-      English-only messages.
-  icon-translations:
-    status: todo
-    comment: >
-      Icons are in icons.json, except the Charging Status sensor's, which
-      depends on free-text states, and the alarm entities named after the
-      alarm in the Hatch app, which have no translation key.
+  exception-translations: done
+  icon-translations: done
   reconfiguration-flow: done
-  repair-issues:
-    status: todo
-    comment: >
-      A mismatched awscrt version only backs off for an hour and logs; a repair
-      issue would tell the user what to fix.
+  repair-issues: done
   stale-devices: done
 
   # Platinum

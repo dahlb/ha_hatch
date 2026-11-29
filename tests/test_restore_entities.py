@@ -350,6 +350,12 @@ def test_diagnostic_sensors(added: Added) -> None:
     assert _entity(added, "sensor", f"{THING}_wifi_signal").native_value == -44
 
 
+def test_only_the_signal_strength_starts_disabled(added: Added) -> None:
+    """The rarely needed Wi-Fi signal sensor is disabled by default; firmware is not."""
+    assert _entity(added, "sensor", f"{THING}_wifi_signal").entity_registry_enabled_default is False
+    assert _entity(added, "sensor", f"{THING}_firmware_version").entity_registry_enabled_default
+
+
 async def test_clock(restore: RestoreFixture, added: Added) -> None:
     """The clock entities read and write the restoreClock settings."""
     clock = _entity(added, "light", f"{THING}_clock")

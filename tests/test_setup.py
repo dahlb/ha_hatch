@@ -14,7 +14,7 @@ import importlib
 import json
 from pathlib import Path
 from typing import Any
-from unittest.mock import MagicMock, patch
+from unittest.mock import AsyncMock, MagicMock, patch
 
 from hatch_rest_api import RestBaby, RestIot, RestMini, RestoreIot, RestoreV5, RestPlus
 from hatch_rest_api.const import CUSTOM_COLOR_ID, RIOT_FLAGS_CLOCK_ON
@@ -22,7 +22,7 @@ from homeassistant.config_entries import ConfigEntryState
 from homeassistant.const import CONF_EMAIL, CONF_PASSWORD, EntityCategory
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import ServiceValidationError
-from homeassistant.helpers import device_registry as dr, entity_registry as er
+from homeassistant.helpers import device_registry as dr, entity_registry as er, issue_registry as ir
 import probatio
 import pytest
 from pytest_homeassistant.common import MockConfigEntry
@@ -37,6 +37,7 @@ from custom_components.ha_hatch import (
 from custom_components.ha_hatch.const import CONFIG_FLOW_VERSION, DOMAIN, PLATFORMS
 
 from .conftest import FAKE_AUTH_TOKEN, StubShadowClient, build_device
+from .test_coordinator_refresh import _awscrt_connect_type_error, _forget_backoff
 
 EMAIL = "household@example.invalid"
 
@@ -775,3 +776,33 @@ async def test_services_are_registered_once(
     service = hass.services.async_services()[DOMAIN]["set_alarm_weekdays"]
     services.async_register_services(hass)
     assert hass.services.async_services()[DOMAIN]["set_alarm_weekdays"] is service
+
+
+async def test_an_awscrt_mismatch_raises_a_repair_issue_until_a_login_works(
+    hass: HomeAssistant, loaded: tuple[MockConfigEntry, Household]
+) -> None:
+    """The mismatch shows a repair issue, which the next successful login clears."""
+    entry, household = loaded
+    issues = ir.async_get(hass)
+    try:
+        with (
+            patch.object(
+                coordinator_module,
+                "get_rest_devices",
+                AsyncMock(side_effect=_awscrt_connect_type_error()),
+            ),
+            patch.object(coordinator_module, "async_get_clientsession"),
+        ):
+            await entry.runtime_data.async_refresh()
+
+        issue = issues.async_get_issue(DOMAIN, "awscrt_version_mismatch")
+        assert issue is not None
+        assert issue.translation_key == "awscrt_version_mismatch"
+        assert issue.severity is ir.IssueSeverity.ERROR
+
+        _forget_backoff(EMAIL)
+        await _log_in_again(entry, household)
+
+        assert issues.async_get_issue(DOMAIN, "awscrt_version_mismatch") is None
+    finally:
+        _forget_backoff(EMAIL)

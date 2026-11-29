@@ -13,6 +13,7 @@
     "ha_hatch",
     "hatch_rest_api"
   ],
+  "quality_scale": "platinum",
   "requirements": [
     "hatch-rest-api==1.45.0"
   ],

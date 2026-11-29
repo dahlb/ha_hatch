@@ -232,7 +232,6 @@ class HatchAlarmSwitch(HatchEntity[RestoreIot | RestoreV5], SwitchEntity):
 
     entity_description = SwitchEntityDescription(
         key="alarm-switch",
-        icon="mdi:alarm",
         device_class=SwitchDeviceClass.SWITCH,
     )
 
@@ -251,10 +250,10 @@ class HatchAlarmSwitch(HatchEntity[RestoreIot | RestoreV5], SwitchEntity):
             coordinator=coordinator,
             thing_name=thing_name,
             entity_type="Alarm",
+            # For its icon (icons.json); the name is the alarm's from the Hatch app.
+            translation_key="alarm",
         )
         self._attr_unique_id = unique_id
-        # Named after the alarm in the Hatch app, not translated.
-        self._attr_translation_key = None
         self._attr_name = alarm_name
 
     def update_alarm_name(self, alarm_name: str) -> None:

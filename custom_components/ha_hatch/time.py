@@ -207,7 +207,6 @@ class HatchAlarmWakeTime(HatchEntity[RestoreIot | RestoreV5], TimeEntity):
 
     entity_description = TimeEntityDescription(
         key="alarm-wake-time",
-        icon="mdi:alarm",
     )
 
     def __init__(
@@ -224,10 +223,10 @@ class HatchAlarmWakeTime(HatchEntity[RestoreIot | RestoreV5], TimeEntity):
             coordinator=coordinator,
             thing_name=thing_name,
             entity_type="Alarm",
+            # For its icon (icons.json); the name is the alarm's from the Hatch app.
+            translation_key="alarm_wake_time",
         )
         self._attr_unique_id = unique_id
-        # Named after the alarm in the Hatch app, not translated.
-        self._attr_translation_key = None
         self._attr_name = alarm_name
 
     def update_alarm_name(self, alarm_name: str) -> None:

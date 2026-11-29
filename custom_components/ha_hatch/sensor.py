@@ -153,14 +153,23 @@ class HatchBattery(HatchEntity[RestPlus | RestIot], SensorEntity):
         return self.rest_device.battery_level
 
 
+# Hatch's charging status codes, as the sensor's (translated) states.
+CHARGING_STATES: dict[int, str] = {
+    0: "not_charging",
+    3: "charging_plugged_in",
+    5: "charging_on_base",
+}
+
+
 class HatchCharging(HatchEntity[RestIot], SensorEntity):
-    """Hatch charging."""
+    """Whether a Rest 2nd gen is charging, and how."""
 
     _attr_entity_category = EntityCategory.DIAGNOSTIC
 
     entity_description = SensorEntityDescription(
         key="charging",
-        icon="mdi:power-plug",
+        device_class=SensorDeviceClass.ENUM,
+        options=list(CHARGING_STATES.values()),
     )
 
     def __init__(self, coordinator: HatchDataUpdateCoordinator, thing_name: str) -> None:
@@ -171,21 +180,9 @@ class HatchCharging(HatchEntity[RestIot], SensorEntity):
 
     @property
     def native_value(self) -> StateType | date | datetime | Decimal:
-        """Return the native value."""
-        if self.rest_device.charging_status == 0:
-            return "Not Charging"
-        if self.rest_device.charging_status == 3:
-            return "Charging, plugged in"
-        if self.rest_device.charging_status == 5:
-            return "Charging, on base"
-        return None
-
-    @property
-    def icon(self) -> str | None:
-        """Return the icon to use in the frontend."""
-        if self.native_value == "Not Charging":
-            return "mdi:power-plug-off"
-        return self.entity_description.icon
+        """Return the charging state, or None for a status Hatch hasn't been seen to send."""
+        charging_status = self.rest_device.charging_status
+        return CHARGING_STATES.get(charging_status) if charging_status is not None else None
 
 
 class HatchAlarmRepeat(HatchEntity[RestoreIot | RestoreV5], SensorEntity):
@@ -193,7 +190,6 @@ class HatchAlarmRepeat(HatchEntity[RestoreIot | RestoreV5], SensorEntity):
 
     entity_description = SensorEntityDescription(
         key="alarm-repeat",
-        icon="mdi:calendar-week",
     )
 
     def __init__(
@@ -210,10 +206,10 @@ class HatchAlarmRepeat(HatchEntity[RestoreIot | RestoreV5], SensorEntity):
             coordinator=coordinator,
             thing_name=thing_name,
             entity_type="Alarm",
+            # For its icon (icons.json); the name is the alarm's from the Hatch app.
+            translation_key="alarm_repeat",
         )
         self._attr_unique_id = unique_id
-        # Named after the alarm in the Hatch app, not translated.
-        self._attr_translation_key = None
         self._attr_name = alarm_name
 
     def update_alarm_name(self, alarm_name: str) -> None:
