@@ -75,6 +75,7 @@ class HatchEntity[DeviceT: ShadowClientSubscriberMixin](
             manufacturer="Hatch",
             model=self.rest_device.__class__.__name__,
             name=self.rest_device.device_name,
+            # Every device class has firmware_version; their shared base class does not.
             sw_version=getattr(self.rest_device, "firmware_version", None),
         )
 

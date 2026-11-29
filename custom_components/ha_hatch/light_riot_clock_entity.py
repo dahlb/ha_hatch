@@ -6,8 +6,8 @@ from datetime import time as dt_time
 from logging import getLogger
 from typing import Any
 
-from hatch_rest_api import RestoreV5
-from hatch_rest_api.iot_device import IotDevice
+from hatch_rest_api import RestoreIot, RestoreV5
+from hatch_rest_api.iot_device import IotDevice, IotRestDevice
 from homeassistant.components.light import ATTR_BRIGHTNESS, ColorMode, LightEntity
 from homeassistant.util import dt as dt_util
 
@@ -74,7 +74,7 @@ class LightRiotClockEntity(HatchEntity[IotDevice], LightEntity):
         if isinstance(dev, RestoreV5):
             channel = dev.clock_daytime if _clock_active_is_daytime(dev) else dev.clock_nighttime
         else:
-            channel = getattr(dev, "clock", None)
+            channel = dev.clock if isinstance(dev, (IotRestDevice, RestoreIot)) else None
         return round((channel or 0.0) / 100 * 255.0)
 
     @translate_command_errors

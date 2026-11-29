@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from hatch_rest_api import Restore
+from hatch_rest_api import Restore, RestoreIot, RestoreV5
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.core import HomeAssistant, ServiceCall
 from homeassistant.exceptions import ServiceValidationError
@@ -21,6 +21,8 @@ from .restore_alarm_slots import restore_alarm_reference_from_unique_id
 ATTR_WEEKDAYS = "weekdays"
 SERVICE_SET_ALARM_WEEKDAYS = "set_alarm_weekdays"
 ALARM_SERVICE_UNIQUE_ID_SUFFIXES = {"_switch"}
+# The devices with alarms; RestoreV4 subclasses RestoreV5.
+ALARM_DEVICE_CLASSES = (Restore, RestoreIot, RestoreV5)
 # Any of an original Restore alarm's entities identifies it.
 RESTORE_ALARM_SERVICE_UNIQUE_ID_SUFFIXES = {"_switch", "_time", "_repeat"}
 
@@ -59,7 +61,7 @@ async def _async_set_alarm_weekdays(
         raise ServiceValidationError("Target at least one Hatch alarm entity")
 
     for _coordinator, rest_device, _alarm_id in alarm_targets.values():
-        if not callable(getattr(rest_device, "set_alarm_weekdays", None)):
+        if not isinstance(rest_device, ALARM_DEVICE_CLASSES):
             raise ServiceValidationError(
                 f"{rest_device.device_name} does not support alarm weekdays"
             )

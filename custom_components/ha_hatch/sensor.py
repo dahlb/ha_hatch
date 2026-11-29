@@ -23,6 +23,7 @@ from .alarm import (
     alarm_unique_id,
     alarm_unique_id_prefix,
     remove_stale_alarm_entities,
+    scheduled_alarm_devices,
     update_alarm_entity_names,
 )
 from .hatch_data_update_coordinator import HatchConfigEntry, HatchDataUpdateCoordinator
@@ -71,12 +72,12 @@ async def async_setup_entry(
         current_alarm_unique_ids = set()
         current_alarm_names = {}
         authoritative_alarm_unique_id_prefixes = set()
-        for rest_device in coordinator.rest_devices:
-            if getattr(rest_device, "alarms_loaded", False):
+        for rest_device in scheduled_alarm_devices(coordinator.rest_devices):
+            if rest_device.alarms_loaded:
                 authoritative_alarm_unique_id_prefixes.add(
                     alarm_unique_id_prefix(rest_device.thing_name)
                 )
-            for alarm_id, alarm_name in alarm_base_names(getattr(rest_device, "alarms", [])):
+            for alarm_id, alarm_name in alarm_base_names(rest_device.alarms):
                 unique_id = alarm_unique_id(
                     rest_device.thing_name,
                     alarm_id,
@@ -212,7 +213,7 @@ class HatchAlarmRepeat(HatchEntity[RestoreIot | RestoreV5], SensorEntity):
         if self._attr_name == alarm_name:
             return
         self._attr_name = alarm_name
-        if getattr(self, "hass", None) is not None:
+        if self.hass is not None:
             self.schedule_update_ha_state()
 
     @property

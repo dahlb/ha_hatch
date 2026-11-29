@@ -60,7 +60,7 @@ async def async_setup_entry(
         prefixes: set[str] = set()
         new_entities: list[RiotScene] = []
         for rest_device in coordinator.rest_devices:
-            if not isinstance(getattr(rest_device, "favorites", None), list):
+            if not isinstance(rest_device.favorites, list):
                 continue
             thing_name = rest_device.thing_name
             prefixes.add(favorite_scene_unique_id_prefix(thing_name))
