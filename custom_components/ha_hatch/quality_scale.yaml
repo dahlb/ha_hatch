@@ -24,12 +24,7 @@ rules:
     comment: The integration provides no triggers.
   entity-event-setup: done
   entity-unique-id: done
-  has-entity-name:
-    status: todo
-    comment: >
-      Every entity has an entity name except the favorite scenes, which are
-      named after the favorite alone ("Preset 2 - Rain"). Moving them to the
-      device's name would change existing scene names.
+  has-entity-name: done
   runtime-data: done
   test-before-configure: done
   test-before-setup: done
