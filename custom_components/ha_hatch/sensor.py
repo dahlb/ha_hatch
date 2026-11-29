@@ -8,7 +8,7 @@ from decimal import Decimal
 import logging
 from typing import Any
 
-from hatch_rest_api import RestIot, Restore, RestoreIot, RestoreV5, RestPlus
+from hatch_rest_api import RestDevice, RestIot, Restore, RestoreIot, RestoreV5, RestPlus
 from homeassistant.components.sensor import SensorDeviceClass, SensorEntity, SensorEntityDescription
 from homeassistant.const import PERCENTAGE, EntityCategory
 from homeassistant.core import HomeAssistant
@@ -27,7 +27,7 @@ from .alarm import (
     update_alarm_entity_names,
 )
 from .hatch_data_update_coordinator import HatchConfigEntry, HatchDataUpdateCoordinator
-from .hatch_entity import HatchEntity
+from .hatch_entity import HatchEntity, async_add_device_entities
 from .restore_entities import (
     RestoreAlarmRepeat,
     RestoreFirmwareVersion,
@@ -47,8 +47,9 @@ async def async_setup_entry(
 ) -> None:
     """Set up the platform from a config entry."""
     coordinator = config_entry.runtime_data
-    sensor_entities: list[SensorEntity] = []
-    for rest_device in coordinator.rest_devices:
+
+    def entities_for_device(rest_device: RestDevice) -> list[SensorEntity]:
+        sensor_entities: list[SensorEntity] = []
         if isinstance(rest_device, (RestPlus, RestIot)):
             sensor_entities.append(
                 HatchBattery(coordinator=coordinator, thing_name=rest_device.thing_name)
@@ -62,7 +63,9 @@ async def async_setup_entry(
                 sensor_class(coordinator=coordinator, thing_name=rest_device.thing_name)
                 for sensor_class in (RestorePlaying, RestoreFirmwareVersion, RestoreSignalStrength)
             )
-    async_add_entities(sensor_entities)
+        return sensor_entities
+
+    async_add_device_entities(config_entry, async_add_entities, entities_for_device)
     await async_setup_restore_alarm_entities(
         hass, config_entry, coordinator, async_add_entities, RestoreAlarmRepeat, "sensor"
     )

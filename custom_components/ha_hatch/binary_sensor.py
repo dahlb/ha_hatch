@@ -15,7 +15,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
 from .hatch_data_update_coordinator import HatchConfigEntry, HatchDataUpdateCoordinator
-from .hatch_entity import HatchEntity
+from .hatch_entity import HatchEntity, async_add_device_entities
 
 _LOGGER = getLogger(__name__)
 # The coordinator does the updating; commands need no limit.
@@ -27,12 +27,13 @@ async def async_setup_entry(
 ) -> None:
     """Set up the platform from a config entry."""
     coordinator = config_entry.runtime_data
-
-    binary_sensor_entities = [
-        HatchOnlineSensor(coordinator=coordinator, thing_name=rest_device.thing_name)
-        for rest_device in coordinator.rest_devices
-    ]
-    async_add_entities(binary_sensor_entities)
+    async_add_device_entities(
+        config_entry,
+        async_add_entities,
+        lambda rest_device: [
+            HatchOnlineSensor(coordinator=coordinator, thing_name=rest_device.thing_name)
+        ],
+    )
 
 
 class HatchOnlineSensor(HatchEntity[RestDevice], BinarySensorEntity):

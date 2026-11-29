@@ -5,7 +5,7 @@ from __future__ import annotations
 import logging
 from typing import Any
 
-from hatch_rest_api import RestBaby, RestIot, Restore, RestoreIot, RestoreV5, RestPlus
+from hatch_rest_api import RestBaby, RestDevice, RestIot, Restore, RestoreIot, RestoreV5, RestPlus
 from hatch_rest_api.iot_device import IotRestDevice
 from homeassistant.components.switch import SwitchDeviceClass, SwitchEntity, SwitchEntityDescription
 from homeassistant.const import EntityCategory
@@ -24,7 +24,7 @@ from .alarm import (
 )
 from .commands import translate_command_errors
 from .hatch_data_update_coordinator import HatchConfigEntry, HatchDataUpdateCoordinator
-from .hatch_entity import HatchEntity
+from .hatch_entity import HatchEntity, async_add_device_entities
 from .restore_entities import (
     RestoreAlarmsSwitch,
     RestoreAlarmSwitch,
@@ -44,8 +44,9 @@ async def async_setup_entry(
 ) -> None:
     """Set up the platform from a config entry."""
     coordinator = config_entry.runtime_data
-    entities: list[SwitchEntity] = []
-    for rest_device in coordinator.rest_devices:
+
+    def entities_for_device(rest_device: RestDevice) -> list[SwitchEntity]:
+        entities: list[SwitchEntity] = []
         if isinstance(rest_device, RestPlus):
             entities.append(
                 HatchPowerSwitch(coordinator=coordinator, thing_name=rest_device.thing_name)
@@ -71,8 +72,9 @@ async def async_setup_entry(
                 switch_class(coordinator=coordinator, thing_name=rest_device.thing_name)
                 for switch_class in (RestoreRoutineSwitch, RestoreAlarmsSwitch, RestoreClock24Hour)
             )
+        return entities
 
-    async_add_entities(entities)
+    async_add_device_entities(config_entry, async_add_entities, entities_for_device)
     await async_setup_restore_alarm_entities(
         hass, config_entry, coordinator, async_add_entities, RestoreAlarmSwitch, "switch"
     )

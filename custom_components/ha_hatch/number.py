@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import logging
 
-from hatch_rest_api import RestoreV5
+from hatch_rest_api import RestDevice, RestoreV5
 from homeassistant.components.number import NumberEntity, NumberMode
 from homeassistant.const import PERCENTAGE, EntityCategory
 from homeassistant.core import HomeAssistant
@@ -12,7 +12,7 @@ from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
 from .commands import translate_command_errors
 from .hatch_data_update_coordinator import HatchConfigEntry, HatchDataUpdateCoordinator
-from .hatch_entity import HatchEntity
+from .hatch_entity import HatchEntity, async_add_device_entities
 
 _LOGGER = logging.getLogger(__name__)
 # The coordinator does the updating; commands need no limit.
@@ -26,8 +26,9 @@ async def async_setup_entry(
 ) -> None:
     """Set up the platform from a config entry."""
     coordinator = config_entry.runtime_data
-    entities: list[NumberEntity] = []
-    for rest_device in coordinator.rest_devices:
+
+    def entities_for_device(rest_device: RestDevice) -> list[NumberEntity]:
+        entities: list[NumberEntity] = []
         # RestoreV4 subclasses RestoreV5, so this covers both.
         if isinstance(rest_device, RestoreV5):
             entities.append(
@@ -42,7 +43,9 @@ async def async_setup_entry(
                     thing_name=rest_device.thing_name,
                 )
             )
-    async_add_entities(entities)
+        return entities
+
+    async_add_device_entities(config_entry, async_add_entities, entities_for_device)
 
 
 class ClockDaytimeBrightnessNumber(HatchEntity[RestoreV5], NumberEntity):

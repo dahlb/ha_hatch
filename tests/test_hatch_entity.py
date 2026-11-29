@@ -32,3 +32,16 @@ def test_entity_is_unavailable_when_the_coordinator_update_failed() -> None:
     coordinator.last_update_success = False
 
     assert entity.available is False
+
+
+def test_a_gone_device_still_answers_for_its_attributes() -> None:
+    """Home Assistant reads attributes such as the icon of an unavailable entity too."""
+    device, _ = build_device(RestPlus, THING, "AA:BB:CC:DD:EE:22")
+    coordinator = FakeCoordinator([device])
+    entity = HatchOnlineSensor(coordinator, THING)  # type: ignore[arg-type]
+
+    coordinator.rest_devices.clear()
+
+    assert entity.available is False
+    assert entity.rest_device is device
+    assert entity.icon is not None
