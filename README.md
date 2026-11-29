@@ -6,7 +6,7 @@
 |----------------------------------------------------------------- | -------: | -------: | -------: | -------: | ------: | --------: |
 | custom\_components/ha\_hatch/\_\_init\_\_.py                     |       52 |        1 |       10 |        3 |     94% |52-\>55, 93-\>86, 102, 109-\>112 |
 | custom\_components/ha\_hatch/alarm.py                            |      174 |       24 |       92 |       17 |     82% |50, 72-73, 86, 102-106, 125, 141, 180, 182, 219, 225, 246-247, 255, 265, 269, 281, 313, 317, 321 |
-| custom\_components/ha\_hatch/binary\_sensor.py                   |       25 |        1 |        2 |        1 |     93% |        57 |
+| custom\_components/ha\_hatch/binary\_sensor.py                   |       28 |        1 |        2 |        1 |     93% |        62 |
 | custom\_components/ha\_hatch/commands.py                         |       41 |        0 |        2 |        0 |    100% |           |
 | custom\_components/ha\_hatch/config\_flow.py                     |       82 |        0 |       14 |        0 |    100% |           |
 | custom\_components/ha\_hatch/const.py                            |       10 |        0 |        0 |        0 |    100% |           |
@@ -16,25 +16,25 @@
 | custom\_components/ha\_hatch/favorites.py                        |        9 |        0 |        2 |        0 |    100% |           |
 | custom\_components/ha\_hatch/hatch\_data\_update\_coordinator.py |      239 |        4 |       58 |        3 |     98% |170, 212, 318, 321, 547-\>exit |
 | custom\_components/ha\_hatch/hatch\_entity.py                    |       31 |        0 |        2 |        0 |    100% |           |
-| custom\_components/ha\_hatch/light.py                            |       32 |        0 |       10 |        0 |    100% |           |
+| custom\_components/ha\_hatch/light.py                            |       33 |        0 |       10 |        0 |    100% |           |
 | custom\_components/ha\_hatch/light\_rest\_entity.py              |       41 |        0 |        4 |        0 |    100% |           |
 | custom\_components/ha\_hatch/light\_restoreiot\_entity.py        |       50 |        0 |        6 |        1 |     98% |   85-\>92 |
 | custom\_components/ha\_hatch/light\_riot\_clock\_entity.py       |       64 |        4 |       14 |        2 |     92% |31-32, 50, 88 |
 | custom\_components/ha\_hatch/light\_riot\_entity.py              |       47 |        0 |        8 |        1 |     98% |   75-\>77 |
-| custom\_components/ha\_hatch/media\_player.py                    |       25 |        0 |        4 |        0 |    100% |           |
+| custom\_components/ha\_hatch/media\_player.py                    |       26 |        0 |        4 |        0 |    100% |           |
 | custom\_components/ha\_hatch/media\_rest\_entity.py              |       69 |        1 |       14 |        2 |     96% |129, 139-\>exit |
 | custom\_components/ha\_hatch/media\_riot\_entity.py              |      115 |        5 |       32 |        5 |     93% |120, 144, 165, 172-173, 201-\>211, 207-\>211 |
-| custom\_components/ha\_hatch/number.py                           |       49 |        2 |        4 |        0 |     96% |   72, 103 |
+| custom\_components/ha\_hatch/number.py                           |       52 |        2 |        4 |        0 |     96% |   75, 107 |
 | custom\_components/ha\_hatch/restore\_alarm\_slots.py            |       80 |        1 |       24 |        1 |     98% |       265 |
 | custom\_components/ha\_hatch/restore\_entities.py                |      381 |        3 |       50 |        5 |     98% |192-\>194, 194-\>exit, 662-663, 671-\>673, 685, 922-\>921 |
 | custom\_components/ha\_hatch/riot\_tracks.py                     |       18 |        0 |        6 |        0 |    100% |           |
-| custom\_components/ha\_hatch/scene.py                            |       95 |        0 |       30 |        0 |    100% |           |
-| custom\_components/ha\_hatch/select.py                           |       42 |        0 |        8 |        0 |    100% |           |
-| custom\_components/ha\_hatch/sensor.py                           |      112 |       15 |       34 |        6 |     82% |89-90, 103-104, 167, 170-172, 178, 212-216, 228 |
+| custom\_components/ha\_hatch/scene.py                            |       96 |        0 |       30 |        0 |    100% |           |
+| custom\_components/ha\_hatch/select.py                           |       45 |        0 |        8 |        0 |    100% |           |
+| custom\_components/ha\_hatch/sensor.py                           |      115 |       15 |       34 |        6 |     82% |91-92, 105-106, 173, 176-178, 184, 218-222, 234 |
 | custom\_components/ha\_hatch/services.py                         |       86 |       15 |       36 |        9 |     77% |31, 49-50, 59, 63, 101-\>94, 106-114, 124, 145-147, 161, 172 |
-| custom\_components/ha\_hatch/switch.py                           |      141 |       15 |       32 |        4 |     87% |97-98, 111-112, 157, 162, 191, 255-259, 271, 282, 292 |
-| custom\_components/ha\_hatch/time.py                             |      113 |       14 |       30 |        2 |     85% |114-115, 128-129, 217-221, 241-245 |
-| **TOTAL**                                                        | **2418** |  **105** |  **586** |   **64** | **94%** |           |
+| custom\_components/ha\_hatch/switch.py                           |      145 |       15 |       32 |        4 |     87% |100-101, 114-115, 160, 165, 196, 261-265, 277, 288, 298 |
+| custom\_components/ha\_hatch/time.py                             |      116 |       14 |       30 |        2 |     85% |117-118, 131-132, 222-226, 246-250 |
+| **TOTAL**                                                        | **2440** |  **105** |  **586** |   **64** | **94%** |           |
 
 
 ## Setup coverage badge
