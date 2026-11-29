@@ -21,7 +21,9 @@ from hatch_rest_api.const import CUSTOM_COLOR_ID, RIOT_FLAGS_CLOCK_ON
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.const import CONF_EMAIL, CONF_PASSWORD, EntityCategory
 from homeassistant.core import HomeAssistant
+from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers import device_registry as dr, entity_registry as er
+import probatio
 import pytest
 from pytest_homeassistant.common import MockConfigEntry
 
@@ -30,6 +32,7 @@ import custom_components.ha_hatch as hatch_integration
 from custom_components.ha_hatch import (
     diagnostics,
     hatch_data_update_coordinator as coordinator_module,
+    services,
 )
 from custom_components.ha_hatch.const import CONFIG_FLOW_VERSION, DOMAIN, PLATFORMS
 
@@ -607,3 +610,147 @@ async def test_only_a_device_no_longer_on_the_account_can_be_deleted(
 
     assert await hatch_integration.async_remove_config_entry_device(hass, entry, current) is False
     assert await hatch_integration.async_remove_config_entry_device(hass, entry, gone) is True
+
+
+# ---- more service calls ----------------------------------------------------------
+
+
+async def test_power_and_toddler_lock_switches(
+    hass: HomeAssistant, loaded: tuple[MockConfigEntry, Household]
+) -> None:
+    """The Rest+ power switch and the toddler lock switch both ways."""
+    _, household = loaded
+    power = _entity_id(hass, "switch", "thing-plus_power_switch")
+    lock = _entity_id(hass, "switch", "thing-riot_toddler_lock")
+
+    for service in ("turn_off", "turn_on"):
+        await hass.services.async_call("switch", service, {"entity_id": power}, blocking=True)
+    await hass.services.async_call("switch", "turn_off", {"entity_id": lock}, blocking=True)
+
+    assert household.clients["plus"].published == [{"isPowered": False}, {"isPowered": True}]
+    assert household.clients["riot"].published == [{"toddlerLock": {"turnOnMode": "never"}}]
+
+
+def _alarm_entity(hass: HomeAssistant, entry: MockConfigEntry, platform: str, suffix: str) -> str:
+    return next(
+        registry_entry.entity_id
+        for registry_entry in er.async_entries_for_config_entry(er.async_get(hass), entry.entry_id)
+        if registry_entry.domain == platform
+        and registry_entry.unique_id == f"thing-v5_alarm_{ALARM['id']}{suffix}"
+    )
+
+
+async def test_alarm_switch_on_and_wake_time(
+    hass: HomeAssistant, loaded: tuple[MockConfigEntry, Household]
+) -> None:
+    """A Restore 3 alarm can be switched on and given a new wake time."""
+    entry, household = loaded
+    await hass.services.async_call(
+        "switch",
+        "turn_on",
+        {"entity_id": _alarm_entity(hass, entry, "switch", "_switch")},
+        blocking=True,
+    )
+    await hass.services.async_call(
+        "time",
+        "set_value",
+        {"entity_id": _alarm_entity(hass, entry, "time", "_wake_time"), "time": "07:15:00"},
+        blocking=True,
+    )
+
+    assert ("enabled", True) in household.alarm_api.calls
+    assert any(call[0] == "wake_time" for call in household.alarm_api.calls)
+
+
+async def test_alarm_entities_follow_a_renamed_then_deleted_alarm(
+    hass: HomeAssistant, loaded: tuple[MockConfigEntry, Household]
+) -> None:
+    """Refreshing alarms renames the alarm's entities, then removes them once it is gone."""
+    entry, household = loaded
+    entities = {
+        platform: _alarm_entity(hass, entry, platform, suffix)
+        for platform, suffix in (
+            ("switch", "_switch"),
+            ("time", "_wake_time"),
+            ("sensor", "_repeat"),
+        )
+    }
+    coordinator = entry.runtime_data
+
+    household.alarm_api.alarms[0]["name"] = "School"
+    await coordinator.async_refresh_alarms()
+    await hass.async_block_till_done()
+
+    assert hass.states.get(entities["switch"]).attributes["friendly_name"] == "V5 School Alarm"
+    assert (
+        hass.states.get(entities["time"]).attributes["friendly_name"] == "V5 School Alarm Wake Time"
+    )
+    assert (
+        hass.states.get(entities["sensor"]).attributes["friendly_name"] == "V5 School Alarm Repeat"
+    )
+
+    household.alarm_api.alarms.clear()
+    await coordinator.async_refresh_alarms()
+    await hass.async_block_till_done()
+
+    registry = er.async_get(hass)
+    for entity_id in entities.values():
+        assert hass.states.get(entity_id) is None, entity_id
+        assert registry.async_get(entity_id) is None, entity_id
+
+
+@pytest.fixture
+def alarm_service(hass: HomeAssistant) -> Any:
+    """Call set_alarm_weekdays and wait for it."""
+
+    async def call(target: dict[str, Any], weekdays: Any = ("monday",)) -> None:
+        await hass.services.async_call(
+            DOMAIN, "set_alarm_weekdays", {**target, "weekdays": list(weekdays)}, blocking=True
+        )
+
+    return call
+
+
+async def test_weekdays_service_reaches_alarms_through_their_device(
+    hass: HomeAssistant, loaded: tuple[MockConfigEntry, Household], alarm_service: Any
+) -> None:
+    """Targeting the device sets its alarms' days; its other entities are ignored."""
+    entry, household = loaded
+    device = dr.async_get(hass).async_get_device_by_identifier((DOMAIN, "thing-v5"), entry.entry_id)
+    assert device is not None
+
+    await alarm_service({"device_id": device.id}, ["saturday"])
+
+    assert household.alarm_api.calls == [("weekdays", ["saturday"])]
+
+
+async def test_weekdays_service_rejects_bad_targets_and_days(
+    hass: HomeAssistant, loaded: tuple[MockConfigEntry, Household], alarm_service: Any
+) -> None:
+    """Unknown days, devices without alarms and entities that aren't alarms are refused."""
+    entry, household = loaded
+    alarm = {"entity_id": _alarm_entity(hass, entry, "switch", "_switch")}
+    registry = er.async_get(hass)
+    other_integration = registry.async_get_or_create("switch", "other", "not-hatch").entity_id
+    plus = dr.async_get(hass).async_get_device_by_identifier((DOMAIN, "thing-plus"), entry.entry_id)
+    assert plus is not None
+
+    with pytest.raises(probatio.Invalid):
+        await alarm_service(alarm, ["someday"])
+    with pytest.raises(ServiceValidationError, match="Target at least one Hatch alarm"):
+        await alarm_service({"device_id": plus.id})
+    with pytest.raises(ServiceValidationError, match="is not a Hatch alarm entity"):
+        await alarm_service({"entity_id": _entity_id(hass, "light", "thing-plus_light")})
+    with pytest.raises(ServiceValidationError, match="is not a Hatch alarm entity"):
+        await alarm_service({"entity_id": other_integration})
+
+    assert household.alarm_api.calls == []
+
+
+async def test_services_are_registered_once(
+    hass: HomeAssistant, loaded: tuple[MockConfigEntry, Household]
+) -> None:
+    """Registering the services again leaves the existing ones in place."""
+    service = hass.services.async_services()[DOMAIN]["set_alarm_weekdays"]
+    services.async_register_services(hass)
+    assert hass.services.async_services()[DOMAIN]["set_alarm_weekdays"] is service

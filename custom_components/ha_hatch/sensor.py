@@ -184,7 +184,7 @@ class HatchCharging(HatchEntity[RestIot], SensorEntity):
     @property
     def icon(self) -> str | None:
         """Return the icon to use in the frontend."""
-        if self._attr_native_value == "Not Charging":
+        if self.native_value == "Not Charging":
             return "mdi:power-plug-off"
         return self.entity_description.icon
 
