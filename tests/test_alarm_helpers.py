@@ -1,6 +1,6 @@
 """Tests for the alarm helpers."""
 
-from datetime import time
+from datetime import datetime, time
 from importlib.util import module_from_spec, spec_from_file_location
 from pathlib import Path
 import unittest
@@ -134,3 +134,93 @@ class AlarmHelperTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+# ---- edge cases ----------------------------------------------------------------
+
+START = "2026-05-08T06:30:00"
+END = "2026-05-08T07:00:00"
+
+
+def _sunrise(**color: object) -> dict[str, object]:
+    return {"name": "Sunrise", "color": {"duration": 600, **color}}
+
+
+def test_base_names_skip_alarms_without_an_id_and_treat_no_name_as_default() -> None:
+    """An alarm with no id has no entities; one with no name is the default alarm."""
+    alarms = [{"name": "Orphan"}, {"id": 1, "name": None}]
+    assert list(alarm_helpers.alarm_base_names(alarms)) == [(1, "Default Alarm")]
+
+
+@pytest.mark.parametrize(
+    ("alarm", "valid"),
+    [
+        ({"startTime": "not a time", "endTime": END}, False),
+        ({"startTime": START, "endTime": END}, True),
+        ({"startTime": START, "endTime": "not a time"}, False),
+        ({"startTime": START, "steps": [_sunrise()]}, True),
+        ({"startTime": START, "steps": []}, False),
+    ],
+)
+def test_alarm_has_valid_wake_times(alarm: dict[str, object], valid: bool) -> None:
+    """An alarm needs a start, and an end or a sunrise to derive one from."""
+    assert alarm_helpers.alarm_has_valid_wake_times(alarm) is valid
+
+
+@pytest.mark.parametrize(
+    "steps",
+    [
+        [{**_sunrise(), "enabled": False}],
+        [_sunrise(ignore=True)],
+        [_sunrise(duration="600")],
+        [_sunrise(duration=True)],
+        [_sunrise(duration=0)],
+        [{"name": "Sunrise", "color": None}],
+    ],
+)
+def test_unusable_sunrise_steps_give_no_wake_time(steps: list[object]) -> None:
+    """Disabled, ignored or durationless steps can't give a wake time."""
+    assert alarm_helpers.alarm_wake_time({"startTime": START, "steps": steps}) is None
+
+
+def test_wake_time_of_no_alarm_and_of_a_timezone_aware_end() -> None:
+    """No alarm has no wake time; an end with a time zone is shown in local time."""
+    assert alarm_helpers.alarm_wake_time(None) is None
+    end = "2026-05-08T12:00:00+00:00"
+    assert alarm_helpers.alarm_wake_time({"startTime": START, "endTime": end}) == (
+        datetime.fromisoformat(end).astimezone().time()
+    )
+
+
+def test_reference_and_attributes_of_nothing() -> None:
+    """No unique id has no alarm reference, and no alarm has no repeat attributes."""
+    assert alarm_helpers.alarm_reference_from_unique_id(None, {"_switch"}) is None
+    assert alarm_helpers.alarm_repeat_attributes(None) == {}
+
+
+@pytest.mark.parametrize("days_of_week", [None, True, -1, 255, "62"])
+def test_unreadable_repeat_days_are_unknown(days_of_week: object) -> None:
+    """Days that aren't a weekday bit mask read as unknown, with no weekdays."""
+    assert alarm_helpers.alarm_repeat_label(days_of_week) == "Unknown"
+    assert alarm_helpers.alarm_weekdays(days_of_week) == []
+
+
+@pytest.mark.parametrize(
+    ("weekdays", "expected"),
+    [(None, []), ("Monday", ["monday"]), ([" Friday "], ["friday"])],
+)
+def test_normalize_alarm_weekdays_accepts_one_or_none(
+    weekdays: object, expected: list[str]
+) -> None:
+    """A single day or no days are accepted as well as a list."""
+    assert alarm_helpers.normalize_alarm_weekdays(weekdays) == expected
+
+
+@pytest.mark.parametrize(
+    ("weekdays", "message"),
+    [(5, "must be a list"), (["someday"], "Unsupported alarm weekday")],
+)
+def test_normalize_alarm_weekdays_rejects_bad_values(weekdays: object, message: str) -> None:
+    """Something that isn't a list of day names is refused."""
+    with pytest.raises(ValueError, match=message):
+        alarm_helpers.normalize_alarm_weekdays(weekdays)

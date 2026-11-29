@@ -254,3 +254,41 @@ def test_dual_channel_clock_without_a_schedule_shows_night() -> None:
     state = {"clock": {"i": pack_dual_percentages(10, 90), "flags": RIOT_FLAGS_CLOCK_ON}}
     clock, _, _ = _light(LightRiotClockEntity, RestoreV5, state)
     assert clock.brightness == 26
+
+
+async def test_clock_turns_on_at_its_current_brightness() -> None:
+    """Turning the clock on without a brightness keeps the one it has."""
+    clock, _, client = _light(LightRiotClockEntity, RestIot, {"clock": {"i": 32768, "flags": 0}})
+    await clock.async_turn_on()
+    assert client.published[0]["clock"]["i"] == convert_from_percentage(50)
+
+
+@pytest.mark.parametrize(("hour", "shown"), [(23, 230), (3, 230), (12, 26)])
+def test_dual_channel_clock_with_a_daytime_across_midnight(hour: int, shown: int) -> None:
+    """A "daytime" that wraps past midnight (bright at 22:00, dim at 06:00) still applies."""
+    state = {
+        "clock": {
+            "i": pack_dual_percentages(10, 90),
+            "flags": RIOT_FLAGS_CLOCK_ON,
+            "turnBrightAt": "22:00",
+            "turnDimAt": "06:00",
+        }
+    }
+    clock, _, _ = _light(LightRiotClockEntity, RestoreV5, state)
+    now = datetime(2026, 1, 1, hour, 0, tzinfo=UTC)
+    with patch.object(light_riot_clock_entity.dt_util, "now", return_value=now):
+        assert clock.brightness == shown
+
+
+def test_dual_channel_clock_with_an_unreadable_schedule_shows_night() -> None:
+    """A schedule time that doesn't parse counts as no schedule."""
+    state = {
+        "clock": {
+            "i": pack_dual_percentages(10, 90),
+            "flags": RIOT_FLAGS_CLOCK_ON,
+            "turnBrightAt": "seven:00",
+            "turnDimAt": "19:00",
+        }
+    }
+    clock, _, _ = _light(LightRiotClockEntity, RestoreV5, state)
+    assert clock.brightness == 26
