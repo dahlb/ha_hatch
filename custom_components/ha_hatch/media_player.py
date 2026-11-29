@@ -1,7 +1,6 @@
 """Media player platform for Hatch devices."""
 
 from collections.abc import Mapping
-import functools
 import logging
 
 from hatch_rest_api import RestBaby, RestDevice, RestIot, Restore, RestoreIot, RestoreV5
@@ -11,6 +10,7 @@ from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from .const import CONFIG_TURN_ON_DEFAULT, CONFIG_TURN_ON_MEDIA
 from .custom_sounds import CustomSound, async_load_custom_sounds
 from .hatch_data_update_coordinator import HatchConfigEntry, HatchDataUpdateCoordinator
+from .hatch_entity import async_add_device_entities
 from .media_rest_entity import MediaRestEntity
 from .media_riot_entity import MediaRiotEntity
 from .restore_entities import RestoreSound
@@ -63,18 +63,15 @@ async def async_setup_entry(
     coordinator = config_entry.runtime_data
     config_turn_on_media = config_entry.options.get(CONFIG_TURN_ON_MEDIA, CONFIG_TURN_ON_DEFAULT)
     custom_sounds = await async_load_custom_sounds(hass)
-    media_player_entities = list(
-        filter(
-            lambda media_entity: media_entity is not None,
-            map(
-                functools.partial(
-                    choose_media_entity,
-                    config_turn_on_media=config_turn_on_media,
-                    coordinator=coordinator,
-                    custom_sounds=custom_sounds,
-                ),
-                coordinator.rest_devices,
-            ),
-        )
+    async_add_device_entities(
+        config_entry,
+        async_add_entities,
+        lambda rest_device: [
+            choose_media_entity(
+                rest_device,
+                config_turn_on_media=config_turn_on_media,
+                coordinator=coordinator,
+                custom_sounds=custom_sounds,
+            )
+        ],
     )
-    async_add_entities(media_player_entities)

@@ -28,6 +28,7 @@ import pytest
 from pytest_homeassistant.common import MockConfigEntry
 
 import custom_components
+import custom_components.ha_hatch as hatch_integration
 from custom_components.ha_hatch import (
     diagnostics,
     hatch_data_update_coordinator as coordinator_module,
@@ -182,7 +183,8 @@ class Household:
         disconnected.set_result({})
         connection = MagicMock()
         connection.disconnect.return_value = disconnected
-        return MagicMock(), connection, self.devices, 4_102_444_800.0  # 2100-01-01
+        # A new list each login, as hatch_rest_api builds one.
+        return MagicMock(), connection, list(self.devices), 4_102_444_800.0  # 2100-01-01
 
 
 @pytest.fixture
@@ -509,6 +511,105 @@ def test_platforms_do_not_limit_parallel_updates(platform: str) -> None:
     """Every platform sets PARALLEL_UPDATES = 0, as coordinator-based platforms should."""
     module = importlib.import_module(f"custom_components.ha_hatch.{platform}")
     assert module.PARALLEL_UPDATES == 0
+
+
+# ---- devices added to and removed from the account ------------------------------
+
+
+async def _log_in_again(entry: MockConfigEntry, household: Household) -> None:
+    """Run the coordinator's next login, which rebuilds the account's devices."""
+    with (
+        patch.object(coordinator_module, "get_rest_devices", household.get_rest_devices),
+        patch.object(coordinator_module, "async_get_clientsession"),
+    ):
+        await entry.runtime_data.async_refresh()
+    await entry.runtime_data.hass.async_block_till_done()
+
+
+def _device(hass: HomeAssistant, entry: MockConfigEntry, thing_name: str) -> dr.DeviceEntry | None:
+    return dr.async_get(hass).async_get_device_by_identifier((DOMAIN, thing_name), entry.entry_id)
+
+
+async def test_a_device_added_to_the_account_gets_entities_at_the_next_login(
+    hass: HomeAssistant, loaded: tuple[MockConfigEntry, Household]
+) -> None:
+    """A device added in the Hatch app appears without reloading the integration."""
+    entry, household = loaded
+    household._add(RestMini, "nursery", {"connected": True, "current": {"playing": "none"}})
+    assert (
+        er.async_get(hass).async_get_entity_id("media_player", DOMAIN, "thing-nursery_media_player")
+        is None
+    )
+
+    await _log_in_again(entry, household)
+
+    media_player = _entity_id(hass, "media_player", "thing-nursery_media_player")
+    assert hass.states.get(media_player) is not None
+    assert hass.states.get(_entity_id(hass, "binary_sensor", "thing-nursery_wifi")) is not None
+    # The other devices' entities were not added twice.
+    assert hass.states.get(_entity_id(hass, "light", "thing-plus_light")).state == "on"
+
+
+async def test_a_device_removed_from_the_account_is_removed(
+    hass: HomeAssistant, loaded: tuple[MockConfigEntry, Household]
+) -> None:
+    """A device no longer on the account is removed, with its entities."""
+    entry, household = loaded
+    plus_light = _entity_id(hass, "light", "thing-plus_light")
+    household.devices = [
+        device for device in household.devices if device.thing_name != "thing-plus"
+    ]
+
+    await _log_in_again(entry, household)
+
+    assert _device(hass, entry, "thing-plus") is None
+    assert er.async_get(hass).async_get(plus_light) is None
+    assert hass.states.get(plus_light) is None
+    assert _device(hass, entry, "thing-riot") is not None
+
+
+async def test_a_device_that_comes_back_gets_its_entities_again(
+    hass: HomeAssistant, loaded: tuple[MockConfigEntry, Household]
+) -> None:
+    """A device removed from the account and then added back gets new entities."""
+    entry, household = loaded
+    plus = next(device for device in household.devices if device.thing_name == "thing-plus")
+    household.devices.remove(plus)
+    await _log_in_again(entry, household)
+    household.devices.append(plus)
+
+    await _log_in_again(entry, household)
+
+    assert hass.states.get(_entity_id(hass, "light", "thing-plus_light")) is not None
+
+
+async def test_an_empty_device_list_removes_nothing(
+    hass: HomeAssistant, loaded: tuple[MockConfigEntry, Household]
+) -> None:
+    """A login that lists no devices at all is taken as a bad response, not an empty account."""
+    entry, household = loaded
+    devices = household.devices
+    household.devices = []
+
+    await _log_in_again(entry, household)
+
+    for device in devices:
+        assert _device(hass, entry, device.thing_name) is not None, device.thing_name
+
+
+async def test_only_a_device_no_longer_on_the_account_can_be_deleted(
+    hass: HomeAssistant, loaded: tuple[MockConfigEntry, Household]
+) -> None:
+    """Deleting a device from its page is allowed once Hatch no longer lists it."""
+    entry, _ = loaded
+    current = _device(hass, entry, "thing-plus")
+    assert current is not None
+    gone = dr.async_get(hass).async_get_or_create(
+        config_entry_id=entry.entry_id, identifiers={(DOMAIN, "thing-sold")}
+    )
+
+    assert await hatch_integration.async_remove_config_entry_device(hass, entry, current) is False
+    assert await hatch_integration.async_remove_config_entry_device(hass, entry, gone) is True
 
 
 # ---- more service calls ----------------------------------------------------------

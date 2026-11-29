@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import logging
 
-from hatch_rest_api import Restore, RestoreV5
+from hatch_rest_api import RestDevice, Restore, RestoreV5
 from hatch_rest_api.const import (
     CLOCK_TURN_OFF_MODE_ALWAYS,
     CLOCK_TURN_OFF_MODE_CUSTOM,
@@ -17,7 +17,7 @@ from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
 from .commands import translate_command_errors
 from .hatch_data_update_coordinator import HatchConfigEntry, HatchDataUpdateCoordinator
-from .hatch_entity import HatchEntity
+from .hatch_entity import HatchEntity, async_add_device_entities
 from .restore_entities import RestoreClockMode, RestoreRoutineStep
 
 _LOGGER = logging.getLogger(__name__)
@@ -43,21 +43,19 @@ async def async_setup_entry(
 ) -> None:
     """Set up the platform from a config entry."""
     coordinator = config_entry.runtime_data
-    # RestoreV4 subclasses RestoreV5, so this covers both.
-    entities: list[SelectEntity] = [
-        ClockModeSelect(coordinator=coordinator, thing_name=rest_device.thing_name)
-        for rest_device in coordinator.rest_devices
-        if isinstance(rest_device, RestoreV5)
-    ]
-    for rest_device in coordinator.rest_devices:
+
+    def entities_for_device(rest_device: RestDevice) -> list[SelectEntity]:
+        # RestoreV4 subclasses RestoreV5, so this covers both.
+        if isinstance(rest_device, RestoreV5):
+            return [ClockModeSelect(coordinator=coordinator, thing_name=rest_device.thing_name)]
         if isinstance(rest_device, Restore):
-            entities.append(
-                RestoreRoutineStep(coordinator=coordinator, thing_name=rest_device.thing_name)
-            )
-            entities.append(
-                RestoreClockMode(coordinator=coordinator, thing_name=rest_device.thing_name)
-            )
-    async_add_entities(entities)
+            return [
+                RestoreRoutineStep(coordinator=coordinator, thing_name=rest_device.thing_name),
+                RestoreClockMode(coordinator=coordinator, thing_name=rest_device.thing_name),
+            ]
+        return []
+
+    async_add_device_entities(config_entry, async_add_entities, entities_for_device)
 
 
 class ClockModeSelect(HatchEntity[RestoreV5], SelectEntity):

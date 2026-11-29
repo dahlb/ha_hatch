@@ -45,6 +45,20 @@ async def async_setup_entry(hass: HomeAssistant, config_entry: HatchConfigEntry)
     await coordinator.async_load_favorite_slots()
     await coordinator.async_config_entry_first_refresh()
     async_remove_derived_mac_connections(hass, config_entry)
+    async_remove_stale_devices(hass, config_entry)
+    checked_devices = coordinator.rest_devices
+
+    @callback
+    def async_remove_stale_devices_after_login() -> None:
+        # Listeners run on every device update; only a login replaces the list.
+        nonlocal checked_devices
+        if coordinator.rest_devices is not checked_devices:
+            checked_devices = coordinator.rest_devices
+            async_remove_stale_devices(hass, config_entry)
+
+    config_entry.async_on_unload(
+        coordinator.async_add_listener(async_remove_stale_devices_after_login)
+    )
 
     await hass.config_entries.async_forward_entry_setups(config_entry, PLATFORMS)
     coordinator.async_start_alarm_refresh()
@@ -53,6 +67,52 @@ async def async_setup_entry(hass: HomeAssistant, config_entry: HatchConfigEntry)
         config_entry.add_update_listener(async_update_options)
 
     return True
+
+
+def _thing_names(device: dr.DeviceEntry) -> set[str]:
+    """Return the Hatch thing names a registered device stands for."""
+    return {identifier for domain, identifier in device.identifiers if domain == DOMAIN}
+
+
+@callback
+def async_remove_stale_devices(hass: HomeAssistant, config_entry: HatchConfigEntry) -> None:
+    """Remove this account's devices that Hatch no longer lists, and their entities.
+
+    An empty device list is left alone: it is more likely a bad response from
+    Hatch than an account whose every device was removed.
+
+    Args:
+        hass: Home Assistant instance.
+        config_entry: The account's config entry.
+    """
+    current = {rest_device.thing_name for rest_device in config_entry.runtime_data.rest_devices}
+    if not current:
+        return
+    device_registry = dr.async_get(hass)
+    for device in dr.async_entries_for_config_entry(device_registry, config_entry.entry_id):
+        thing_names = _thing_names(device)
+        if thing_names and not thing_names & current:
+            _LOGGER.info("Removing %s: it is no longer on the Hatch account", device.name)
+            device_registry.async_update_device(
+                device.id, remove_config_entry_id=config_entry.entry_id
+            )
+
+
+async def async_remove_config_entry_device(
+    hass: HomeAssistant, config_entry: HatchConfigEntry, device_entry: dr.DeviceEntry
+) -> bool:
+    """Let a device be deleted from its page once it is no longer on the account.
+
+    Args:
+        hass: Home Assistant instance.
+        config_entry: The account's config entry.
+        device_entry: The device to delete.
+
+    Returns:
+        Whether the device may be deleted.
+    """
+    current = {rest_device.thing_name for rest_device in config_entry.runtime_data.rest_devices}
+    return not _thing_names(device_entry) & current
 
 
 def derived_mac_connection(mac: str) -> tuple[str, str]:

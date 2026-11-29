@@ -292,6 +292,24 @@ class FakeCoordinator:
         self.restore_alarm_slots = RestoreAlarmSlots()
         self.favorite_slots = FavoriteSlots()
         self.alarm_refresh_callbacks: list[Callable[[], Awaitable[None]]] = []
+        self.listeners: list[Callable[[], None]] = []
+
+    def async_add_listener(self, update_callback: Callable[[], None]) -> Callable[[], None]:
+        """Call ``update_callback`` on each ``notify_listeners()``.
+
+        Args:
+            update_callback: The listener.
+
+        Returns:
+            A function that removes the listener.
+        """
+        self.listeners.append(update_callback)
+        return lambda: self.listeners.remove(update_callback)
+
+    def notify_listeners(self) -> None:
+        """Run the listeners, as the coordinator does after each update."""
+        for update_callback in list(self.listeners):
+            update_callback()
 
     def rest_device_by_thing_name(self, thing_name: str) -> RestDevice | None:
         """Return the device with this thing name.
