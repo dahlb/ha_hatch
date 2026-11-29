@@ -58,12 +58,17 @@ async def _async_set_alarm_weekdays(
 ) -> None:
     alarm_targets = _alarm_targets_from_service_call(hass, call)
     if not alarm_targets:
-        raise ServiceValidationError("Target at least one Hatch alarm entity")
+        raise ServiceValidationError(
+            translation_domain=DOMAIN,
+            translation_key="no_alarm_targets",
+        )
 
     for _coordinator, rest_device, _alarm_id in alarm_targets.values():
         if not isinstance(rest_device, ALARM_DEVICE_CLASSES):
             raise ServiceValidationError(
-                f"{rest_device.device_name} does not support alarm weekdays"
+                translation_domain=DOMAIN,
+                translation_key="alarm_weekdays_unsupported",
+                translation_placeholders={"target": rest_device.device_name},
             )
 
     weekdays = call.data[ATTR_WEEKDAYS]
@@ -145,7 +150,11 @@ def _alarm_target_from_entity_id(
     entry = entity_registry.async_get(entity_id)
     if entry is None or entry.platform != DOMAIN:
         if raise_if_not_alarm:
-            raise ServiceValidationError(f"{entity_id} is not a Hatch alarm entity")
+            raise ServiceValidationError(
+                translation_domain=DOMAIN,
+                translation_key="not_an_alarm",
+                translation_placeholders={"entity_id": entity_id},
+            )
         return None
 
     # Checked first: an original Restore alarm's unique id also contains the
@@ -159,7 +168,11 @@ def _alarm_target_from_entity_id(
     )
     if alarm_reference is None:
         if raise_if_not_alarm:
-            raise ServiceValidationError(f"{entity_id} is not a Hatch alarm entity")
+            raise ServiceValidationError(
+                translation_domain=DOMAIN,
+                translation_key="not_an_alarm",
+                translation_placeholders={"entity_id": entity_id},
+            )
         return None
 
     thing_name, alarm_id = alarm_reference
@@ -169,7 +182,9 @@ def _alarm_target_from_entity_id(
     if coordinator is None or rest_device is None:
         if raise_if_not_alarm:
             raise ServiceValidationError(
-                f"{entity_id} belongs to a Hatch device that is not loaded"
+                translation_domain=DOMAIN,
+                translation_key="alarm_device_not_loaded",
+                translation_placeholders={"entity_id": entity_id},
             )
         return None
 

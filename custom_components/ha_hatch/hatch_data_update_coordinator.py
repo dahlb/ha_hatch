@@ -14,6 +14,7 @@ from hatch_rest_api.shadow_client_subscriber import ShadowClientSubscriberMixin
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import ConfigEntryAuthFailed
+from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.event import async_track_time_interval
 from homeassistant.helpers.storage import Store
@@ -36,6 +37,8 @@ AWSCRT_MISMATCH_RETRY_INTERVAL: Final = timedelta(hours=1)
 MAX_AWSCRT_MISMATCH_RETRY_INTERVAL: Final = timedelta(hours=12)
 AWSCRT_MISMATCH_TRACE_FILE: Final = "awscrt/mqtt.py"
 AWSCRT_MISMATCH_TRACE_NAME: Final = "connect"
+# Repair issue raised while awscrt is mismatched, and cleared by the next login.
+AWSCRT_MISMATCH_ISSUE_ID: Final = "awscrt_version_mismatch"
 AlarmRefreshCallback = Callable[[], Awaitable[None] | None]
 RESTORE_ALARM_SLOTS_STORE_VERSION: Final = 1
 RESTORE_ALARM_SLOTS_SAVE_DELAY: Final = 5
@@ -290,7 +293,11 @@ class HatchDataUpdateCoordinator(DataUpdateCoordinator[list[dict[str, Any]]]):
             return
 
         self.update_interval = remaining
-        raise UpdateFailed(f"Retry backoff active until {retry_at.isoformat()} for {self.email}")
+        raise UpdateFailed(
+            translation_domain=DOMAIN,
+            translation_key="retry_backoff",
+            translation_placeholders={"retry_at": retry_at.isoformat()},
+        )
 
     def _is_awscrt_connect_signature_mismatch(self, error: Exception) -> bool:
         if not isinstance(error, TypeError) or "argument" not in str(error):
@@ -341,6 +348,8 @@ class HatchDataUpdateCoordinator(DataUpdateCoordinator[list[dict[str, Any]]]):
                 self.expiration_time - 60, UTC
             ) - datetime.now(UTC)
             self._clear_retry_backoff()
+            # Logging in worked, so awscrt is fine (again).
+            ir.async_delete_issue(self.hass, DOMAIN, AWSCRT_MISMATCH_ISSUE_ID)
             for rest_device in self.rest_devices:
                 rest_device.register_callback(self.async_update_listeners)
             # Re-login replaces every RestDevice instance, so alarm-derived entities
@@ -349,7 +358,9 @@ class HatchDataUpdateCoordinator(DataUpdateCoordinator[list[dict[str, Any]]]):
             return [rest_device.as_dict() for rest_device in self.rest_devices]
         except AuthError as error:
             self._clear_retry_backoff()
-            raise ConfigEntryAuthFailed("Hatch credentials rejected during setup") from error
+            raise ConfigEntryAuthFailed(
+                translation_domain=DOMAIN, translation_key="auth_failed"
+            ) from error
         except RateError as error:
             self._apply_retry_backoff(
                 reason="rate_limit",
@@ -361,7 +372,11 @@ class HatchDataUpdateCoordinator(DataUpdateCoordinator[list[dict[str, Any]]]):
                     "avoid burning additional requests."
                 ),
             )
-            raise UpdateFailed(error) from error
+            raise UpdateFailed(
+                translation_domain=DOMAIN,
+                translation_key="rate_limited",
+                translation_placeholders={"error": str(error)},
+            ) from error
         except Exception as error:
             if self._is_awscrt_connect_signature_mismatch(error):
                 self._apply_retry_backoff(
@@ -375,10 +390,26 @@ class HatchDataUpdateCoordinator(DataUpdateCoordinator[list[dict[str, Any]]]):
                         "hitting Hatch login while this environment is broken."
                     ),
                 )
-                raise UpdateFailed(error) from error
+                ir.async_create_issue(
+                    self.hass,
+                    DOMAIN,
+                    AWSCRT_MISMATCH_ISSUE_ID,
+                    is_fixable=False,
+                    severity=ir.IssueSeverity.ERROR,
+                    translation_key=AWSCRT_MISMATCH_ISSUE_ID,
+                )
+                raise UpdateFailed(
+                    translation_domain=DOMAIN,
+                    translation_key="awscrt_mismatch",
+                    translation_placeholders={"error": str(error)},
+                ) from error
             _LOGGER.exception("Failed to update Hatch devices")
             self.update_interval = DEFAULT_RETRY_INTERVAL
-            raise UpdateFailed(error) from error
+            raise UpdateFailed(
+                translation_domain=DOMAIN,
+                translation_key="update_failed",
+                translation_placeholders={"error": str(error)},
+            ) from error
 
     async def async_shutdown(self) -> None:
         """Cancel any scheduled call, and ignore new runs."""

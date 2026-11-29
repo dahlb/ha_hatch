@@ -19,7 +19,7 @@ from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
 from .commands import translate_command_errors
-from .const import CONFIG_NUMBERED_PRESET_SCENES, CONFIG_NUMBERED_PRESET_SCENES_DEFAULT
+from .const import CONFIG_NUMBERED_PRESET_SCENES, CONFIG_NUMBERED_PRESET_SCENES_DEFAULT, DOMAIN
 from .favorite_slots import (
     favorite_id,
     favorite_name,
@@ -191,7 +191,11 @@ class RiotScene(HatchEntity[IotDevice], Scene):
         current = self._favorite()
         rest_device = self.rest_device
         if current is None or rest_device is None:
-            raise HomeAssistantError(f"Hatch favorite for {self.entity_id} no longer exists")
+            raise HomeAssistantError(
+                translation_domain=DOMAIN,
+                translation_key="favorite_gone",
+                translation_placeholders={"entity_id": str(self.entity_id)},
+            )
         _, favorite = current
         favorite_name_id = f"{favorite_name(favorite)}-{favorite_id(favorite)}"
         _LOGGER.debug("activating scene:%s with %s", self.unique_id, favorite_name_id)

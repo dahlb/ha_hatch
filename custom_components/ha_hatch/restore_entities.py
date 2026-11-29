@@ -50,6 +50,7 @@ from homeassistant.helpers.typing import StateType
 
 from .alarm import alarm_repeat_label, alarm_weekdays
 from .commands import translate_command_errors
+from .const import DOMAIN
 from .hatch_data_update_coordinator import HatchDataUpdateCoordinator
 from .hatch_entity import HatchEntity, entity_translation_key
 from .restore_alarm_slots import (
@@ -140,7 +141,11 @@ class RestoreEntity(HatchEntity[Restore]):
         """
         device = self._current_restore
         if device is None:
-            raise HomeAssistantError(f"Hatch device {self.coordinator_context} is not available")
+            raise HomeAssistantError(
+                translation_domain=DOMAIN,
+                translation_key="device_unavailable",
+                translation_placeholders={"target": self.coordinator_context},
+            )
         return device
 
 
@@ -296,7 +301,11 @@ class RestoreSound(RestoreEntity, MediaPlayerEntity):
             ServiceValidationError: The sound is not in the catalog.
         """
         if sound_mode not in SOUND_IDS_BY_NAME:
-            raise ServiceValidationError(f"Unknown sound: {sound_mode}")
+            raise ServiceValidationError(
+                translation_domain=DOMAIN,
+                translation_key="unknown_sound",
+                translation_placeholders={"sound": sound_mode},
+            )
         await self.restore.async_command(self.restore.set_sound, SOUND_IDS_BY_NAME[sound_mode])
 
 
@@ -693,6 +702,8 @@ class RestoreSignalStrength(RestoreEntity, SensorEntity):
     _attr_native_unit_of_measurement = SIGNAL_STRENGTH_DECIBELS_MILLIWATT
     _attr_state_class = SensorStateClass.MEASUREMENT
     _attr_entity_category = EntityCategory.DIAGNOSTIC
+    # Rarely needed, as in other integrations; enable it from the device page.
+    _attr_entity_registry_enabled_default = False
 
     def __init__(self, coordinator: HatchDataUpdateCoordinator, thing_name: str) -> None:
         """Initialize the signal sensor.

@@ -239,8 +239,9 @@ async def test_rate_limit_backs_off_in_the_coordinator() -> None:
             assert coordinator.update_interval == RATE_LIMIT_RETRY_INTERVAL
 
             # A second attempt within the backoff does not call Hatch at all.
-            with pytest.raises(UpdateFailed, match="Retry backoff active"):
+            with pytest.raises(UpdateFailed) as backing_off:
                 await coordinator._async_update_data()
+            assert backing_off.value.translation_key == "retry_backoff"
             assert get_rest_devices.await_count == 1
 
             # Once it has passed, another rate limit doubles the wait.
