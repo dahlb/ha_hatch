@@ -5,7 +5,7 @@
 | Name                                                             |    Stmts |     Miss |   Branch |   BrPart |   Cover |   Missing |
 |----------------------------------------------------------------- | -------: | -------: | -------: | -------: | ------: | --------: |
 | custom\_components/ha\_hatch/\_\_init\_\_.py                     |       52 |        1 |       10 |        3 |     94% |52-\>55, 93-\>86, 102, 109-\>112 |
-| custom\_components/ha\_hatch/alarm.py                            |      175 |       22 |       94 |       16 |     84% |52, 94, 110-114, 133, 149, 188, 190, 227, 233, 254-255, 263, 273, 277, 289, 321, 325, 329 |
+| custom\_components/ha\_hatch/alarm.py                            |      175 |        0 |       94 |        1 |     99% | 254-\>247 |
 | custom\_components/ha\_hatch/binary\_sensor.py                   |       28 |        1 |        2 |        1 |     93% |        62 |
 | custom\_components/ha\_hatch/commands.py                         |       41 |        0 |        2 |        0 |    100% |           |
 | custom\_components/ha\_hatch/config\_flow.py                     |       82 |        0 |       14 |        0 |    100% |           |
@@ -19,7 +19,7 @@
 | custom\_components/ha\_hatch/light.py                            |       33 |        0 |       10 |        0 |    100% |           |
 | custom\_components/ha\_hatch/light\_rest\_entity.py              |       41 |        0 |        4 |        0 |    100% |           |
 | custom\_components/ha\_hatch/light\_restoreiot\_entity.py        |       50 |        0 |        6 |        1 |     98% |   85-\>92 |
-| custom\_components/ha\_hatch/light\_riot\_clock\_entity.py       |       64 |        4 |       14 |        2 |     92% |31-32, 50, 88 |
+| custom\_components/ha\_hatch/light\_riot\_clock\_entity.py       |       64 |        0 |       14 |        0 |    100% |           |
 | custom\_components/ha\_hatch/light\_riot\_entity.py              |       47 |        0 |        8 |        1 |     98% |   75-\>77 |
 | custom\_components/ha\_hatch/media\_player.py                    |       26 |        0 |        4 |        0 |    100% |           |
 | custom\_components/ha\_hatch/media\_rest\_entity.py              |       69 |        1 |       14 |        2 |     96% |129, 139-\>exit |
@@ -30,11 +30,11 @@
 | custom\_components/ha\_hatch/riot\_tracks.py                     |       18 |        0 |        6 |        0 |    100% |           |
 | custom\_components/ha\_hatch/scene.py                            |       96 |        0 |       30 |        0 |    100% |           |
 | custom\_components/ha\_hatch/select.py                           |       45 |        0 |        8 |        0 |    100% |           |
-| custom\_components/ha\_hatch/sensor.py                           |      115 |       15 |       34 |        7 |     81% |78-\>82, 92-93, 106-107, 174, 177-179, 185, 219-223, 235 |
-| custom\_components/ha\_hatch/services.py                         |       87 |       14 |       36 |        8 |     79% |33, 51-52, 61, 103-\>96, 108-116, 126, 147-149, 163, 174 |
-| custom\_components/ha\_hatch/switch.py                           |      142 |       14 |       30 |        4 |     87% |88-\>92, 101-102, 115-116, 161, 166, 197, 262-266, 278, 289 |
-| custom\_components/ha\_hatch/time.py                             |      119 |       11 |       26 |        3 |     88% |123-\>127, 137-138, 151-152, 238-242, 262-263 |
-| **TOTAL**                                                        | **2445** |   **97** |  **582** |   **63** | **94%** |           |
+| custom\_components/ha\_hatch/sensor.py                           |      115 |        2 |       34 |        4 |     96% |78-\>82, 220, 222-\>exit, 235 |
+| custom\_components/ha\_hatch/services.py                         |       87 |        3 |       36 |        4 |     94% |103-\>96, 126, 149, 174 |
+| custom\_components/ha\_hatch/switch.py                           |      142 |        2 |       30 |        4 |     97% |88-\>92, 263, 265-\>exit, 278 |
+| custom\_components/ha\_hatch/time.py                             |      119 |        1 |       26 |        3 |     97% |123-\>127, 239, 241-\>exit |
+| **TOTAL**                                                        | **2445** |   **25** |  **582** |   **39** | **98%** |           |
 
 
 ## Setup coverage badge
