@@ -7,6 +7,7 @@ from datetime import UTC, datetime, timedelta
 from typing import Any
 from unittest.mock import AsyncMock, MagicMock, patch
 
+from hatch_rest_api import RestoreV5
 from hatch_rest_api.errors import AuthError
 from homeassistant.exceptions import ConfigEntryAuthFailed
 from homeassistant.helpers.update_coordinator import UpdateFailed
@@ -44,7 +45,7 @@ def _forget_backoff(email: str) -> None:
 
 
 def _alarm_device(name: str, refresh: AsyncMock | None, capable: bool = True) -> Any:
-    device = MagicMock(spec=["device_name", "alarm_capable", "alarms_loaded", "refresh_alarms"])
+    device = MagicMock(spec=RestoreV5)
     device.device_name = name
     device.alarm_capable = capable
     device.alarms_loaded = False

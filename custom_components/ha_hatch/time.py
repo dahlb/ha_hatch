@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
+from dataclasses import dataclass
 from datetime import time
 import logging
 from typing import Any
@@ -20,6 +22,7 @@ from .alarm import (
     alarm_unique_id_prefix,
     alarm_wake_time,
     remove_stale_alarm_entities,
+    scheduled_alarm_devices,
     update_alarm_entity_names,
 )
 from .commands import translate_command_errors
@@ -32,13 +35,33 @@ _LOGGER = logging.getLogger(__name__)
 PARALLEL_UPDATES = 0
 ALARM_WAKE_TIME_UNIQUE_ID_SUFFIX = "_wake_time"
 
+
 # The Hatch app exposes a single clock start time and a single end time, but the
 # device shadow stores each as a pair (display on/off + brightness bright/dim).
 # Mirror the app: one entity per pair; the library setter writes both shadow keys.
-# (entity type, instance attribute to read, library setter method name, icon)
+@dataclass(frozen=True, kw_only=True)
+class ClockScheduleTime:
+    """A Restore 2/3 clock schedule time: how to read and set it."""
+
+    entity_type: str
+    icon: str
+    value: Callable[[RestoreV5], str | None]
+    setter: Callable[[RestoreV5], Callable[[time], None]]
+
+
 CLOCK_SCHEDULE_TIMES = (
-    ("Clock Turn On At", "clock_turn_on_at", "set_clock_turn_on_at", "mdi:clock-start"),
-    ("Clock Turn Off At", "clock_turn_off_at", "set_clock_turn_off_at", "mdi:clock-end"),
+    ClockScheduleTime(
+        entity_type="Clock Turn On At",
+        icon="mdi:clock-start",
+        value=lambda device: device.clock_turn_on_at,
+        setter=lambda device: device.set_clock_turn_on_at,
+    ),
+    ClockScheduleTime(
+        entity_type="Clock Turn Off At",
+        icon="mdi:clock-end",
+        value=lambda device: device.clock_turn_off_at,
+        setter=lambda device: device.set_clock_turn_off_at,
+    ),
 )
 
 
@@ -68,17 +91,14 @@ async def async_setup_entry(
     for rest_device in coordinator.rest_devices:
         # RestoreV4 subclasses RestoreV5, so this covers both.
         if isinstance(rest_device, RestoreV5):
-            for entity_type, attr, setter, icon in CLOCK_SCHEDULE_TIMES:
-                clock_entities.append(
-                    HatchClockScheduleTime(
-                        coordinator=coordinator,
-                        thing_name=rest_device.thing_name,
-                        entity_type=entity_type,
-                        attr=attr,
-                        setter=setter,
-                        icon=icon,
-                    )
+            clock_entities.extend(
+                HatchClockScheduleTime(
+                    coordinator=coordinator,
+                    thing_name=rest_device.thing_name,
+                    schedule_time=schedule_time,
                 )
+                for schedule_time in CLOCK_SCHEDULE_TIMES
+            )
         if isinstance(rest_device, Restore):
             clock_entities.extend(
                 RestoreClockTime(
@@ -99,12 +119,12 @@ async def async_setup_entry(
         current_alarm_unique_ids = set()
         current_alarm_names = {}
         authoritative_alarm_unique_id_prefixes = set()
-        for rest_device in coordinator.rest_devices:
-            if getattr(rest_device, "alarms_loaded", False):
+        for rest_device in scheduled_alarm_devices(coordinator.rest_devices):
+            if rest_device.alarms_loaded:
                 authoritative_alarm_unique_id_prefixes.add(
                     alarm_unique_id_prefix(rest_device.thing_name)
                 )
-            for alarm_id, alarm_name in alarm_base_names(getattr(rest_device, "alarms", [])):
+            for alarm_id, alarm_name in alarm_base_names(rest_device.alarms):
                 unique_id = alarm_unique_id(
                     rest_device.thing_name,
                     alarm_id,
@@ -163,30 +183,26 @@ class HatchClockScheduleTime(HatchEntity[RestoreV5], TimeEntity):
         self,
         coordinator: HatchDataUpdateCoordinator,
         thing_name: str,
-        entity_type: str,
-        attr: str,
-        setter: str,
-        icon: str,
+        schedule_time: ClockScheduleTime,
     ) -> None:
         """Initialize the hatch clock schedule time."""
-        self._attr = attr
-        self._setter = setter
-        self._attr_icon = icon
+        self._schedule_time = schedule_time
+        self._attr_icon = schedule_time.icon
         super().__init__(
             coordinator=coordinator,
             thing_name=thing_name,
-            entity_type=entity_type,
+            entity_type=schedule_time.entity_type,
         )
 
     @property
     def native_value(self) -> time | None:
         """Return the native value."""
-        return _parse_clock_time(getattr(self.rest_device, self._attr, None))
+        return _parse_clock_time(self._schedule_time.value(self.rest_device))
 
     @translate_command_errors
     async def async_set_value(self, value: time) -> None:
         """Set the value."""
-        await self.rest_device.async_command(getattr(self.rest_device, self._setter), value)
+        await self.rest_device.async_command(self._schedule_time.setter(self.rest_device), value)
 
 
 class HatchAlarmWakeTime(HatchEntity[RestoreIot | RestoreV5], TimeEntity):
@@ -222,7 +238,7 @@ class HatchAlarmWakeTime(HatchEntity[RestoreIot | RestoreV5], TimeEntity):
         if self._attr_name == alarm_name:
             return
         self._attr_name = alarm_name
-        if getattr(self, "hass", None) is not None:
+        if self.hass is not None:
             self.schedule_update_ha_state()
 
     @property
@@ -243,10 +259,7 @@ class HatchAlarmWakeTime(HatchEntity[RestoreIot | RestoreV5], TimeEntity):
     @translate_command_errors
     async def async_set_value(self, value: time) -> None:
         """Set the value."""
-        set_alarm_wake_time = getattr(self.rest_device, "set_alarm_wake_time", None)
-        if not callable(set_alarm_wake_time):
-            raise TypeError(f"{self.rest_device.device_name} does not support alarm wake times")
-        await set_alarm_wake_time(self._alarm_id, value)
+        await self.rest_device.set_alarm_wake_time(self._alarm_id, value)
         self.schedule_update_ha_state()
 
     @property

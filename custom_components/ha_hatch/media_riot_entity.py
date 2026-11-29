@@ -10,9 +10,10 @@ from hatch_rest_api import (
     RestBaby,
     RestBabyAudioTrack,
     RestIot,
+    RestoreV5,
     RIoTAudioTrack,
 )
-from hatch_rest_api.iot_device import IotDevice, IotSoundDevice
+from hatch_rest_api.iot_device import IotDevice, IotRestDevice, IotSoundDevice
 from hatch_rest_api.types import SimpleSoundContent
 from homeassistant.components.media_player import (
     MediaPlayerDeviceClass,
@@ -120,7 +121,10 @@ class MediaRiotEntity(HatchEntity[IotDevice], MediaPlayerEntity):
             sound_mode = program_sound
         elif custom_sound is not None:
             sound_mode = custom_sound["title"]
-        elif hasattr(self.rest_device, "audio_track") and self.rest_device.audio_track is not None:
+        elif (
+            isinstance(self.rest_device, (RestBaby, RestIot))
+            and self.rest_device.audio_track is not None
+        ):
             _LOGGER.debug("Audio track found: %s", self.rest_device.audio_track)
             sound_mode = self.rest_device.audio_track.name
         else:
@@ -140,13 +144,15 @@ class MediaRiotEntity(HatchEntity[IotDevice], MediaPlayerEntity):
     def extra_state_attributes(self) -> Mapping[str, Any] | None:
         """Return extra state attributes."""
         rest_device = self.rest_device
-        if rest_device is None:
-            return None
-        # current_step / current_id only exist on RestIot; RestoreIot and others lack them
-        current_id = getattr(rest_device, "current_id", None)
+        # The Restore (1st gen) reports no current favorite or step.
+        current_id: int | None = None
+        current_step: int | None = None
+        if isinstance(rest_device, (IotRestDevice, RestoreV5)):
+            current_id = rest_device.current_id
+            current_step = rest_device.current_step
         return {
             "current": rest_device.current_playing,
-            "current_step": getattr(rest_device, "current_step", None),
+            "current_step": current_step,
             "current_favorite": current_id,
             "current_favorite_name": next(
                 (f["steps"][0]["name"] for f in rest_device.favorites if f["id"] == current_id),

@@ -19,6 +19,7 @@ from .alarm import (
     alarm_unique_id,
     alarm_unique_id_prefix,
     remove_stale_alarm_entities,
+    scheduled_alarm_devices,
     update_alarm_entity_names,
 )
 from .commands import translate_command_errors
@@ -83,12 +84,12 @@ async def async_setup_entry(
         current_alarm_unique_ids = set()
         current_alarm_names = {}
         authoritative_alarm_unique_id_prefixes = set()
-        for rest_device in coordinator.rest_devices:
-            if getattr(rest_device, "alarms_loaded", False):
+        for rest_device in scheduled_alarm_devices(coordinator.rest_devices):
+            if rest_device.alarms_loaded:
                 authoritative_alarm_unique_id_prefixes.add(
                     alarm_unique_id_prefix(rest_device.thing_name)
                 )
-            for alarm_id, alarm_name in alarm_base_names(getattr(rest_device, "alarms", [])):
+            for alarm_id, alarm_name in alarm_base_names(rest_device.alarms):
                 unique_id = alarm_unique_id(
                     rest_device.thing_name,
                     alarm_id,
@@ -261,7 +262,7 @@ class HatchAlarmSwitch(HatchEntity[RestoreIot | RestoreV5], SwitchEntity):
         if self._attr_name == alarm_name:
             return
         self._attr_name = alarm_name
-        if getattr(self, "hass", None) is not None:
+        if self.hass is not None:
             self.schedule_update_ha_state()
 
     @property
@@ -293,10 +294,7 @@ class HatchAlarmSwitch(HatchEntity[RestoreIot | RestoreV5], SwitchEntity):
         await self._async_set_enabled(False)
 
     async def _async_set_enabled(self, enabled: bool) -> None:
-        set_alarm_enabled = getattr(self.rest_device, "set_alarm_enabled", None)
-        if not callable(set_alarm_enabled):
-            raise TypeError(f"{self.rest_device.device_name} does not support alarm switches")
-        await set_alarm_enabled(self._alarm_id, enabled)
+        await self.rest_device.set_alarm_enabled(self._alarm_id, enabled)
         self.schedule_update_ha_state()
 
     @property

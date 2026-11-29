@@ -2,10 +2,12 @@
 
 from __future__ import annotations
 
-from collections.abc import Iterator
+from collections.abc import Iterable, Iterator, Mapping
 from datetime import datetime, time, timedelta
-from typing import Any
+from typing import Any, cast
 
+from hatch_rest_api import RestoreIot, RestoreV5
+from hatch_rest_api.shadow_client_subscriber import ShadowClientSubscriberMixin
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import entity_registry as er
@@ -41,7 +43,7 @@ ALARM_WEEKDAYS_ONLY_MASK = (
 ALARM_WEEKENDS_MASK = ALARM_WEEKDAY_BITS["sunday"] | ALARM_WEEKDAY_BITS["saturday"]
 
 
-def alarm_base_names(alarms: list[dict[str, Any]]) -> Iterator[tuple[Any, str]]:
+def alarm_base_names(alarms: Iterable[Mapping[str, Any]]) -> Iterator[tuple[Any, str]]:
     """Return base entity names for a device's alarms."""
     default_alarm_count = 0
     for alarm in alarms:
@@ -62,22 +64,28 @@ def alarm_base_names(alarms: list[dict[str, Any]]) -> Iterator[tuple[Any, str]]:
         yield alarm_id, f"{alarm_name} Alarm"
 
 
-def alarm_by_id(rest_device: object, alarm_id: int | str) -> dict[str, Any] | None:
+def alarm_by_id(rest_device: RestoreIot | RestoreV5, alarm_id: int | str) -> dict[str, Any] | None:
     """Return the alarm with the given id, if any."""
-    get_alarm_by_id = getattr(rest_device, "alarm_by_id", None)
-    if callable(get_alarm_by_id):
-        alarm = get_alarm_by_id(alarm_id)
-        return alarm if isinstance(alarm, dict) else None
+    return cast("dict[str, Any] | None", rest_device.alarm_by_id(alarm_id))
 
-    alarm_id_string = str(alarm_id)
-    return next(
-        (
-            alarm
-            for alarm in getattr(rest_device, "alarms", [])
-            if str(alarm.get("id")) == alarm_id_string
-        ),
-        None,
-    )
+
+def scheduled_alarm_devices(
+    rest_devices: Iterable[ShadowClientSubscriberMixin],
+) -> Iterator[RestoreIot | RestoreV5]:
+    """Return the devices with scheduled-routine alarms (Restore 1st gen, 2 and 3).
+
+    The original Restore's alarms work differently and have their own entities.
+
+    Args:
+        rest_devices: The account's devices.
+
+    Yields:
+        Each device that has scheduled-routine alarms.
+    """
+    for rest_device in rest_devices:
+        # RestoreV4 subclasses RestoreV5.
+        if isinstance(rest_device, (RestoreIot, RestoreV5)):
+            yield rest_device
 
 
 def alarm_wake_time(alarm: dict[str, Any] | None) -> time | None:

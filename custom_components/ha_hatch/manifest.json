@@ -13,7 +13,7 @@
     "hatch_rest_api"
   ],
   "requirements": [
-    "hatch-rest-api==1.44.1"
+    "hatch-rest-api==1.45.0"
   ],
   "version": "1.35.0"
 }

@@ -75,7 +75,7 @@ class HatchEntity[DeviceT: ShadowClientSubscriberMixin](
             manufacturer="Hatch",
             model=self.rest_device.__class__.__name__,
             name=self.rest_device.device_name,
-            sw_version=getattr(self.rest_device, "firmware_version", None),
+            sw_version=self.rest_device.firmware_version,
         )
 
     @property

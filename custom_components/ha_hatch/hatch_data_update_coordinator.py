@@ -19,6 +19,7 @@ from homeassistant.helpers.event import async_track_time_interval
 from homeassistant.helpers.storage import Store
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 
+from .alarm import scheduled_alarm_devices
 from .const import DOMAIN
 from .favorite_slots import FavoriteSlots
 from .restore_alarm_slots import RestoreAlarmSlots
@@ -198,15 +199,10 @@ class HatchDataUpdateCoordinator(DataUpdateCoordinator[list[dict[str, Any]]]):
 
     async def async_refresh_alarms(self) -> None:
         """Refresh alarms for all devices."""
-        # Duck-typed: the alarm-capable classes share no base class.
-        alarm_devices: list[Any] = [
+        alarm_devices = [
             rest_device
-            for rest_device in self.rest_devices
-            if (
-                getattr(rest_device, "alarm_capable", False)
-                or getattr(rest_device, "alarms_loaded", False)
-            )
-            and callable(getattr(rest_device, "refresh_alarms", None))
+            for rest_device in scheduled_alarm_devices(self.rest_devices)
+            if rest_device.alarm_capable or rest_device.alarms_loaded
         ]
         if not alarm_devices:
             return
@@ -443,7 +439,7 @@ class HatchDataUpdateCoordinator(DataUpdateCoordinator[list[dict[str, Any]]]):
         Returns:
             The favorites by slot key; empty for a device without favorites.
         """
-        favorites = getattr(rest_device, "favorites", None)
+        favorites = rest_device.favorites
         if not isinstance(favorites, list):
             return {}
         by_slot, changed = self.favorite_slots.reconcile(rest_device.thing_name, favorites)

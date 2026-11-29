@@ -6,22 +6,23 @@ from unittest.mock import MagicMock
 from hatch_rest_api import RestoreV5
 import pytest
 
-from custom_components.ha_hatch.time import CLOCK_SCHEDULE_TIMES, HatchClockScheduleTime
+from custom_components.ha_hatch.time import (
+    CLOCK_SCHEDULE_TIMES,
+    ClockScheduleTime,
+    HatchClockScheduleTime,
+)
 
 from .conftest import run_commands_on_mock
 
 
 def _clock_schedule_time(
-    rest_device: MagicMock, entity_type: str, attr: str, setter: str, icon: str
+    rest_device: MagicMock, schedule_time: ClockScheduleTime
 ) -> HatchClockScheduleTime:
     """Build a clock schedule time backed by a mocked coordinator and device.
 
     Args:
         rest_device: Mocked Hatch device returned by the coordinator.
-        entity_type: Entity type name.
-        attr: Device attribute holding the current time string.
-        setter: Name of the library setter used to write the time.
-        icon: Entity icon.
+        schedule_time: Which clock time the entity reads and sets.
 
     Returns:
         The clock schedule time entity under test.
@@ -33,25 +34,18 @@ def _clock_schedule_time(
     coordinator = MagicMock()
     coordinator.rest_device_by_thing_name.return_value = rest_device
     return HatchClockScheduleTime(
-        coordinator=coordinator,
-        thing_name="thing",
-        entity_type=entity_type,
-        attr=attr,
-        setter=setter,
-        icon=icon,
+        coordinator=coordinator, thing_name="thing", schedule_time=schedule_time
     )
 
 
 @pytest.mark.parametrize(
-    ("entity_type", "attr", "setter", "icon"),
-    CLOCK_SCHEDULE_TIMES,
+    ("schedule_time", "setter"),
+    zip(CLOCK_SCHEDULE_TIMES, ["set_clock_turn_on_at", "set_clock_turn_off_at"], strict=True),
 )
-async def test_set_value_calls_public_setter(
-    entity_type: str, attr: str, setter: str, icon: str
-) -> None:
+async def test_set_value_calls_public_setter(schedule_time: ClockScheduleTime, setter: str) -> None:
     """Setting the time calls the matching public library setter."""
     rest_device = MagicMock(spec=RestoreV5)
-    entity = _clock_schedule_time(rest_device, entity_type, attr, setter, icon)
+    entity = _clock_schedule_time(rest_device, schedule_time)
     await entity.async_set_value(time(6, 30))
     getattr(rest_device, setter).assert_called_once_with(time(6, 30))
     rest_device._update.assert_not_called()
@@ -65,5 +59,14 @@ def test_native_value_parses_device_time(value: str | None, expected: time | Non
     """The device's clock time string is parsed into a time."""
     rest_device = MagicMock(spec=RestoreV5)
     rest_device.clock_turn_on_at = value
-    entity = _clock_schedule_time(rest_device, *CLOCK_SCHEDULE_TIMES[0])
+    entity = _clock_schedule_time(rest_device, CLOCK_SCHEDULE_TIMES[0])
     assert entity.native_value == expected
+
+
+def test_turn_off_time_reads_its_own_field() -> None:
+    """The turn-off entity reads the turn-off time, not the turn-on time."""
+    rest_device = MagicMock(spec=RestoreV5)
+    rest_device.clock_turn_on_at = "07:00"
+    rest_device.clock_turn_off_at = "21:15"
+    entity = _clock_schedule_time(rest_device, CLOCK_SCHEDULE_TIMES[1])
+    assert entity.native_value == time(21, 15)
