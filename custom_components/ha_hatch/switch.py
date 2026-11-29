@@ -175,7 +175,6 @@ class HatchToddlerLockSwitch(HatchEntity[IotRestDevice], SwitchEntity):
 
     entity_description = SwitchEntityDescription(
         key="toddler-lock",
-        icon="mdi:human-child",
         device_class=SwitchDeviceClass.SWITCH,
     )
 
@@ -203,7 +202,6 @@ class HatchClockTapSwitch(HatchEntity[RestoreV5], SwitchEntity):
     """Hatch clock tap switch."""
 
     _attr_entity_category = EntityCategory.CONFIG
-    _attr_icon = "mdi:gesture-tap"
 
     def __init__(self, coordinator: HatchDataUpdateCoordinator, thing_name: str) -> None:
         """Initialize the hatch clock tap switch."""

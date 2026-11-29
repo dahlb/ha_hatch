@@ -335,12 +335,13 @@ def test_playing_sensor(restore: RestoreFixture, added: Added) -> None:
     """The playing sensor shows the playback mode and routine step."""
     playing = _entity(added, "sensor", f"{THING}_playing")
     assert playing.native_value == "routine"
-    assert playing.icon == "mdi:play-circle-outline"
+    assert playing.translation_key == "playing"
     assert playing.extra_state_attributes == {"step": 2, "routine_id": 501, "paused": False}
 
     restore.device._update_local_state({"content": {"playing": "none"}})
 
-    assert playing.icon == "mdi:stop-circle-outline"
+    # icons.json shows a stop icon for the "none" state.
+    assert playing.native_value == "none"
 
 
 def test_diagnostic_sensors(added: Added) -> None:

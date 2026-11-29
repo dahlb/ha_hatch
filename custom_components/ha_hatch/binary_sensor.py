@@ -47,17 +47,9 @@ class HatchOnlineSensor(HatchEntity[RestDevice], BinarySensorEntity):
         self.entity_description = BinarySensorEntityDescription(
             key=f"#{self._attr_unique_id}-online",
             device_class=BinarySensorDeviceClass.CONNECTIVITY,
-            icon="mdi:wifi-check",
         )
 
     @property
     def is_on(self) -> bool:
         """Return whether the entity is on."""
         return bool(self.rest_device.is_online)
-
-    @property
-    def icon(self) -> str | None:
-        """Return the icon to use in the frontend."""
-        if self.is_on:
-            return self.entity_description.icon
-        return "mdi:wifi-strength-outline"

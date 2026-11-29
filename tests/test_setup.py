@@ -337,6 +337,27 @@ async def test_settings_and_diagnostics_have_an_entity_category(
     assert registry_entry.entity_category is category
 
 
+async def test_favorite_scenes_are_named_after_their_device(
+    hass: HomeAssistant, loaded: tuple[MockConfigEntry, Household]
+) -> None:
+    """A favorite scene has an entity name, "<device> <favorite>", and follows a renamed device."""
+    entry, _ = loaded
+    scene = _first_entity(hass, entry, "scene", "thing-riot")
+    registry_entry = er.async_get(hass).async_get(scene)
+    assert registry_entry is not None
+    assert registry_entry.has_entity_name is True
+    assert registry_entry.original_name == "Bedtime"
+    assert hass.states.get(scene).attributes["friendly_name"] == "Riot Bedtime"
+
+    device_registry = dr.async_get(hass)
+    device = device_registry.async_get_device_by_identifier((DOMAIN, "thing-riot"), entry.entry_id)
+    assert device is not None
+    device_registry.async_update_device(device.id, name_by_user="Nursery")
+    await hass.async_block_till_done()
+
+    assert hass.states.get(scene).attributes["friendly_name"] == "Nursery Bedtime"
+
+
 async def test_entities_are_named_after_their_device(
     hass: HomeAssistant, loaded: tuple[MockConfigEntry, Household]
 ) -> None:

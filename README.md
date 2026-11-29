@@ -66,7 +66,7 @@ Change these under **Settings → Devices & services → Hatch → Configure**.
 |---|---|---|
 | Auto turn on Rest+ when media play starts | on | Playing a sound on a Rest+ also turns the Rest+ on |
 | Auto turn on Rest+ when light turns on | on | Turning on a Rest+'s light also turns the Rest+ on |
-| Show preset numbers in favorite scene names | off | Favorite scenes are named with their preset number, such as `Preset 1 - Bedtime` |
+| Show preset numbers in favorite scene names | off | Favorite scenes are named with their preset number, such as `Nursery Preset 1 - Bedtime` |
 
 ### Re-authentication and changing your sign-in ###
 If Hatch stops accepting the saved password, for example after you change it in the Hatch app, Home Assistant shows a **Re-authentication required** notice for Hatch. Open it and enter the account's current password; the integration reloads with it. To change the saved email or password yourself, choose **Reconfigure** from the Hatch integration's three-dot menu. Use the same Hatch account: a different email is a different account and needs its own integration.
@@ -121,6 +121,7 @@ If something does not work, Download Diagnostics: it includes the device's full 
 ## Usage ##
 You can now use the following services:
 * Rest+ 2nd gen: activate scene to start a defined favorite
+  * each scene is named after its device and favorite, such as `Nursery Bedtime`
   * scenes for new, edited, reordered or deleted favorites follow within about an hour (when the integration logs in again); reload the integration to pick them up right away
   * editing or reordering a favorite in the Hatch app gives it a new Hatch id, but its scene keeps its entity id, so dashboards and automations keep working; the `hatch_favorite_id` attribute shows the current id
 * Restore (`restoreIot`)/Restore 2/Restore 3: use the alarm switch to enable or disable an existing alarm (for the original Restore, see [Original Restore](#original-restore))

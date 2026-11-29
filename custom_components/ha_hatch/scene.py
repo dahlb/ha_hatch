@@ -129,8 +129,8 @@ class RiotScene(HatchEntity[IotDevice], Scene):
             entity_type=f"Scene-{slot_key}",
         )
         self._attr_unique_id = favorite_scene_unique_id(thing_name, slot_key)
-        # A scene is named after its favorite alone, as it always has been.
-        self._attr_has_entity_name = False
+        # Named after the favorite in the Hatch app (see ``name``), not translated;
+        # Home Assistant puts the device's name in front, as for other entities.
         self._attr_translation_key = None
         self._slot_key = slot_key
         self._show_preset_number = show_preset_number

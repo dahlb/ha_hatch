@@ -150,7 +150,6 @@ class RestoreEntity(HatchEntity[Restore]):
 class RestoreLight(RestoreEntity, LightEntity):
     """The light. Colors are offered as effects: the device takes catalog colors, not RGB."""
 
-    _attr_icon = "mdi:lightbulb-night"
     _attr_color_mode = ColorMode.BRIGHTNESS
     _attr_supported_features = LightEntityFeature.EFFECT
 
@@ -161,7 +160,12 @@ class RestoreLight(RestoreEntity, LightEntity):
             coordinator: The integration's coordinator.
             thing_name: The device's AWS IoT thing name.
         """
-        super().__init__(coordinator=coordinator, thing_name=thing_name, entity_type="Light")
+        super().__init__(
+            coordinator=coordinator,
+            thing_name=thing_name,
+            entity_type="Light",
+            translation_key="restore_light",
+        )
         self._attr_supported_color_modes = {ColorMode.BRIGHTNESS}
         self._attr_effect_list = list(RESTORE_COLORS.values())
 
@@ -299,8 +303,6 @@ class RestoreSound(RestoreEntity, MediaPlayerEntity):
 class RestoreRoutineStep(RestoreEntity, SelectEntity):
     """Start the bedtime routine at a chosen step; shows the step playing."""
 
-    _attr_icon = "mdi:format-list-numbered"
-
     def __init__(self, coordinator: HatchDataUpdateCoordinator, thing_name: str) -> None:
         """Initialize the routine step select.
 
@@ -351,8 +353,6 @@ class RestoreRoutineSwitch(RestoreEntity, SwitchEntity):
     Hatch app, so turning it off always stops the device.
     """
 
-    _attr_icon = "mdi:power-sleep"
-
     def __init__(self, coordinator: HatchDataUpdateCoordinator, thing_name: str) -> None:
         """Initialize the routine switch.
 
@@ -391,7 +391,6 @@ class RestoreRoutineSwitch(RestoreEntity, SwitchEntity):
 class RestoreClockLight(RestoreEntity, LightEntity):
     """The clock display: on/off and brightness."""
 
-    _attr_icon = "mdi:clock-digital"
     _attr_color_mode = ColorMode.BRIGHTNESS
 
     def __init__(self, coordinator: HatchDataUpdateCoordinator, thing_name: str) -> None:
@@ -401,7 +400,12 @@ class RestoreClockLight(RestoreEntity, LightEntity):
             coordinator: The integration's coordinator.
             thing_name: The device's AWS IoT thing name.
         """
-        super().__init__(coordinator=coordinator, thing_name=thing_name, entity_type="Clock")
+        super().__init__(
+            coordinator=coordinator,
+            thing_name=thing_name,
+            entity_type="Clock",
+            translation_key="restore_clock",
+        )
         self._attr_supported_color_modes = {ColorMode.BRIGHTNESS}
 
     @property
@@ -439,7 +443,6 @@ class RestoreClockLight(RestoreEntity, LightEntity):
 class RestoreClock24Hour(RestoreEntity, SwitchEntity):
     """12-hour or 24-hour clock."""
 
-    _attr_icon = "mdi:hours-24"
     _attr_entity_category = EntityCategory.CONFIG
 
     def __init__(self, coordinator: HatchDataUpdateCoordinator, thing_name: str) -> None:
@@ -484,7 +487,6 @@ class RestoreClockMode(RestoreEntity, SelectEntity):
     one; the Clock light turns the display off instead.
     """
 
-    _attr_icon = "mdi:clock-time-four-outline"
     _attr_entity_category = EntityCategory.CONFIG
 
     def __init__(self, coordinator: HatchDataUpdateCoordinator, thing_name: str) -> None:
@@ -535,7 +537,6 @@ class RestoreClockTime(RestoreEntity, TimeEntity):
             turn_on: True for the turn-on time, False for the turn-off time.
         """
         self._turn_on = turn_on
-        self._attr_icon = "mdi:clock-start" if turn_on else "mdi:clock-end"
         super().__init__(
             coordinator=coordinator,
             thing_name=thing_name,
@@ -565,8 +566,6 @@ class RestoreClockTime(RestoreEntity, TimeEntity):
 
 class RestoreAlarmsSwitch(RestoreEntity, SwitchEntity):
     """All alarms at once: the crossed-bell button on the device."""
-
-    _attr_icon = "mdi:alarm-multiple"
 
     def __init__(self, coordinator: HatchDataUpdateCoordinator, thing_name: str) -> None:
         """Initialize the all-alarms switch.
@@ -624,13 +623,6 @@ class RestorePlaying(RestoreEntity, SensorEntity):
         return self.restore.current_playing
 
     @property
-    def icon(self) -> str | None:
-        """A play icon while playing, else a stop icon."""
-        if self.restore.is_playing:
-            return "mdi:play-circle-outline"
-        return "mdi:stop-circle-outline"
-
-    @property
     def extra_state_attributes(self) -> dict[str, Any]:
         """The routine step and id, and whether playback is paused."""
         device = self.restore
@@ -644,7 +636,6 @@ class RestorePlaying(RestoreEntity, SensorEntity):
 class RestoreFirmwareVersion(RestoreEntity, SensorEntity):
     """The firmware version, which also keeps the device card's version current."""
 
-    _attr_icon = "mdi:chip"
     _attr_entity_category = EntityCategory.DIAGNOSTIC
 
     def __init__(self, coordinator: HatchDataUpdateCoordinator, thing_name: str) -> None:
@@ -805,7 +796,6 @@ class RestoreAlarmEntity(RestoreEntity):
 class RestoreAlarmSwitch(RestoreAlarmEntity, SwitchEntity):
     """Turns one alarm on or off."""
 
-    _attr_icon = "mdi:alarm"
     unique_id_suffix = "_switch"
 
     @property
@@ -838,7 +828,6 @@ class RestoreAlarmSwitch(RestoreAlarmEntity, SwitchEntity):
 class RestoreAlarmTime(RestoreAlarmEntity, TimeEntity):
     """One alarm's wake time."""
 
-    _attr_icon = "mdi:alarm"
     unique_id_suffix = "_time"
     name_suffix = " Wake Time"
 
@@ -863,7 +852,6 @@ class RestoreAlarmTime(RestoreAlarmEntity, TimeEntity):
 class RestoreAlarmRepeat(RestoreAlarmEntity, SensorEntity):
     """One alarm's repeat days."""
 
-    _attr_icon = "mdi:calendar-week"
     unique_id_suffix = "_repeat"
     name_suffix = " Repeat"
 

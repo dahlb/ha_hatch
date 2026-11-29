@@ -54,7 +54,6 @@ class LightRiotClockEntity(HatchEntity[IotDevice], LightEntity):
     """Light riot clock entity."""
 
     _attr_color_mode = ColorMode.BRIGHTNESS
-    _attr_icon = "mdi:clock"
 
     def __init__(self, coordinator: HatchDataUpdateCoordinator, thing_name: str) -> None:
         """Initialize the light riot clock entity."""

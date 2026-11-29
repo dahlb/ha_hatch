@@ -1,0 +1,87 @@
+{
+  "entity": {
+    "binary_sensor": {
+      "wifi": {
+        "default": "mdi:wifi-check",
+        "state": {
+          "off": "mdi:wifi-strength-outline"
+        }
+      }
+    },
+    "light": {
+      "clock": {
+        "default": "mdi:clock"
+      },
+      "restore_clock": {
+        "default": "mdi:clock-digital"
+      },
+      "restore_light": {
+        "default": "mdi:lightbulb-night"
+      }
+    },
+    "number": {
+      "clock_daytime_brightness": {
+        "default": "mdi:weather-sunny"
+      },
+      "clock_nighttime_brightness": {
+        "default": "mdi:weather-night"
+      }
+    },
+    "select": {
+      "clock_mode": {
+        "default": "mdi:clock-time-four-outline"
+      },
+      "routine_step": {
+        "default": "mdi:format-list-numbered"
+      }
+    },
+    "sensor": {
+      "alarm_repeat": {
+        "default": "mdi:calendar-week"
+      },
+      "battery": {
+        "default": "mdi:battery"
+      },
+      "firmware_version": {
+        "default": "mdi:chip"
+      },
+      "playing": {
+        "default": "mdi:play-circle-outline",
+        "state": {
+          "none": "mdi:stop-circle-outline"
+        }
+      }
+    },
+    "switch": {
+      "alarm": {
+        "default": "mdi:alarm"
+      },
+      "alarms": {
+        "default": "mdi:alarm-multiple"
+      },
+      "bedtime_routine": {
+        "default": "mdi:power-sleep"
+      },
+      "clock_24_hour": {
+        "default": "mdi:hours-24"
+      },
+      "clock_tap_to_show": {
+        "default": "mdi:gesture-tap"
+      },
+      "toddler_lock": {
+        "default": "mdi:human-child"
+      }
+    },
+    "time": {
+      "alarm_wake_time": {
+        "default": "mdi:alarm"
+      },
+      "clock_turn_off_at": {
+        "default": "mdi:clock-end"
+      },
+      "clock_turn_on_at": {
+        "default": "mdi:clock-start"
+      }
+    }
+  }
+}

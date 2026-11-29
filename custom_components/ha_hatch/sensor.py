@@ -140,7 +140,6 @@ class HatchBattery(HatchEntity[RestPlus | RestIot], SensorEntity):
     entity_description = SensorEntityDescription(
         key="battery",
         device_class=SensorDeviceClass.BATTERY,
-        icon="mdi:battery",
         native_unit_of_measurement=PERCENTAGE,
     )
 
