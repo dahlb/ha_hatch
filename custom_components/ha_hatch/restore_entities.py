@@ -121,19 +121,25 @@ class RestoreEntity(HatchEntity[Restore]):
     """Base for the original Restore's entities, typed to the Restore device."""
 
     @property
+    def _current_restore(self) -> Restore | None:
+        """The device, if it is still on the account (``rest_device`` keeps the last one)."""
+        device = self.coordinator.rest_device_by_thing_name(self.coordinator_context)
+        return device if isinstance(device, Restore) else None
+
+    @property
     def available(self) -> bool:
         """Whether the coordinator is up and still has this device."""
-        return super().available and isinstance(self.rest_device, Restore)
+        return super().available and self._current_restore is not None
 
     @property
     def restore(self) -> Restore:
-        """The device; Home Assistant only reads state while it is available.
+        """The device, for commands.
 
         Raises:
-            HomeAssistantError: The device is no longer known.
+            HomeAssistantError: The device is no longer on the account.
         """
-        device = self.rest_device
-        if not isinstance(device, Restore):
+        device = self._current_restore
+        if device is None:
             raise HomeAssistantError(f"Hatch device {self.coordinator_context} is not available")
         return device
 
@@ -309,8 +315,8 @@ class RestoreRoutineStep(RestoreEntity, SelectEntity):
     @property
     def options(self) -> list[str]:
         """The routine's steps, numbered; empty while the routine is unknown."""
-        device = self.rest_device
-        if not isinstance(device, Restore):
+        device = self._current_restore
+        if device is None:
             return []
         return [f"{number}. {name}" for number, name in enumerate(device.routine_steps, start=1)]
 

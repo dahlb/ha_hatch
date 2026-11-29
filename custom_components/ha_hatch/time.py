@@ -8,7 +8,7 @@ from datetime import time
 import logging
 from typing import Any
 
-from hatch_rest_api import Restore, RestoreIot, RestoreV5
+from hatch_rest_api import RestDevice, Restore, RestoreIot, RestoreV5
 from homeassistant.components.time import TimeEntity, TimeEntityDescription
 from homeassistant.const import EntityCategory
 from homeassistant.core import HomeAssistant
@@ -27,7 +27,7 @@ from .alarm import (
 )
 from .commands import translate_command_errors
 from .hatch_data_update_coordinator import HatchConfigEntry, HatchDataUpdateCoordinator
-from .hatch_entity import HatchEntity
+from .hatch_entity import HatchEntity, async_add_device_entities
 from .restore_entities import RestoreAlarmTime, RestoreClockTime, async_setup_restore_alarm_entities
 
 _LOGGER = logging.getLogger(__name__)
@@ -84,8 +84,8 @@ async def async_setup_entry(
     """Set up the platform from a config entry."""
     coordinator = config_entry.runtime_data
 
-    clock_entities: list[TimeEntity] = []
-    for rest_device in coordinator.rest_devices:
+    def entities_for_device(rest_device: RestDevice) -> list[TimeEntity]:
+        clock_entities: list[TimeEntity] = []
         # RestoreV4 subclasses RestoreV5, so this covers both.
         if isinstance(rest_device, RestoreV5):
             clock_entities.extend(
@@ -103,8 +103,9 @@ async def async_setup_entry(
                 )
                 for turn_on in (True, False)
             )
-    if clock_entities:
-        async_add_entities(clock_entities)
+        return clock_entities
+
+    async_add_device_entities(config_entry, async_add_entities, entities_for_device)
     await async_setup_restore_alarm_entities(
         hass, config_entry, coordinator, async_add_entities, RestoreAlarmTime, "time"
     )
