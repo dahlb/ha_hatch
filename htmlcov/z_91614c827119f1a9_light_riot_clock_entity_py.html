@@ -67,7 +67,7 @@
             <a id="nextFileLink" class="nav" href="z_91614c827119f1a9_light_riot_entity_py.html">&#xbb; next</a>
             &nbsp; &nbsp; &nbsp;
             <a class="nav" href="https://coverage.readthedocs.io/en/7.17.5">coverage.py v7.17.5</a>,
-            created at 2026-11-29 00:03 +0000
+            created at 2026-11-29 00:20 +0000
         </p>
         <aside class="hidden">
             <button type="button" class="button_next_chunk" data-shortcut="j"></button>
@@ -90,8 +90,8 @@
     <p class="run"><span class="n"><a id="t6" href="#t6">6</a></span><span class="t"><span class="key">from</span> <span class="nam">logging</span> <span class="key">import</span> <span class="nam">getLogger</span>&nbsp;</span><span class="r"></span></p>
     <p class="run"><span class="n"><a id="t7" href="#t7">7</a></span><span class="t"><span class="key">from</span> <span class="nam">typing</span> <span class="key">import</span> <span class="nam">Any</span>&nbsp;</span><span class="r"></span></p>
     <p class="pln"><span class="n"><a id="t8" href="#t8">8</a></span><span class="t">&nbsp;</span><span class="r"></span></p>
-    <p class="run"><span class="n"><a id="t9" href="#t9">9</a></span><span class="t"><span class="key">from</span> <span class="nam">hatch_rest_api</span> <span class="key">import</span> <span class="nam">RestoreV5</span>&nbsp;</span><span class="r"></span></p>
-    <p class="run"><span class="n"><a id="t10" href="#t10">10</a></span><span class="t"><span class="key">from</span> <span class="nam">hatch_rest_api</span><span class="op">.</span><span class="nam">iot_device</span> <span class="key">import</span> <span class="nam">IotDevice</span>&nbsp;</span><span class="r"></span></p>
+    <p class="run"><span class="n"><a id="t9" href="#t9">9</a></span><span class="t"><span class="key">from</span> <span class="nam">hatch_rest_api</span> <span class="key">import</span> <span class="nam">RestoreIot</span><span class="op">,</span> <span class="nam">RestoreV5</span>&nbsp;</span><span class="r"></span></p>
+    <p class="run"><span class="n"><a id="t10" href="#t10">10</a></span><span class="t"><span class="key">from</span> <span class="nam">hatch_rest_api</span><span class="op">.</span><span class="nam">iot_device</span> <span class="key">import</span> <span class="nam">IotDevice</span><span class="op">,</span> <span class="nam">IotRestDevice</span>&nbsp;</span><span class="r"></span></p>
     <p class="run"><span class="n"><a id="t11" href="#t11">11</a></span><span class="t"><span class="key">from</span> <span class="nam">homeassistant</span><span class="op">.</span><span class="nam">components</span><span class="op">.</span><span class="nam">light</span> <span class="key">import</span> <span class="nam">ATTR_BRIGHTNESS</span><span class="op">,</span> <span class="nam">ColorMode</span><span class="op">,</span> <span class="nam">LightEntity</span>&nbsp;</span><span class="r"></span></p>
     <p class="run"><span class="n"><a id="t12" href="#t12">12</a></span><span class="t"><span class="key">from</span> <span class="nam">homeassistant</span><span class="op">.</span><span class="nam">util</span> <span class="key">import</span> <span class="nam">dt</span> <span class="key">as</span> <span class="nam">dt_util</span>&nbsp;</span><span class="r"></span></p>
     <p class="pln"><span class="n"><a id="t13" href="#t13">13</a></span><span class="t">&nbsp;</span><span class="r"></span></p>
@@ -158,7 +158,7 @@
     <p class="run"><span class="n"><a id="t74" href="#t74">74</a></span><span class="t">        <span class="key">if</span> <span class="nam">isinstance</span><span class="op">(</span><span class="nam">dev</span><span class="op">,</span> <span class="nam">RestoreV5</span><span class="op">)</span><span class="op">:</span>&nbsp;</span><span class="r"></span></p>
     <p class="run"><span class="n"><a id="t75" href="#t75">75</a></span><span class="t">            <span class="nam">channel</span> <span class="op">=</span> <span class="nam">dev</span><span class="op">.</span><span class="nam">clock_daytime</span> <span class="key">if</span> <span class="nam">_clock_active_is_daytime</span><span class="op">(</span><span class="nam">dev</span><span class="op">)</span> <span class="key">else</span> <span class="nam">dev</span><span class="op">.</span><span class="nam">clock_nighttime</span>&nbsp;</span><span class="r"></span></p>
     <p class="pln"><span class="n"><a id="t76" href="#t76">76</a></span><span class="t">        <span class="key">else</span><span class="op">:</span>&nbsp;</span><span class="r"></span></p>
-    <p class="run"><span class="n"><a id="t77" href="#t77">77</a></span><span class="t">            <span class="nam">channel</span> <span class="op">=</span> <span class="nam">getattr</span><span class="op">(</span><span class="nam">dev</span><span class="op">,</span> <span class="str">&quot;clock&quot;</span><span class="op">,</span> <span class="key">None</span><span class="op">)</span>&nbsp;</span><span class="r"></span></p>
+    <p class="run"><span class="n"><a id="t77" href="#t77">77</a></span><span class="t">            <span class="nam">channel</span> <span class="op">=</span> <span class="nam">dev</span><span class="op">.</span><span class="nam">clock</span> <span class="key">if</span> <span class="nam">isinstance</span><span class="op">(</span><span class="nam">dev</span><span class="op">,</span> <span class="op">(</span><span class="nam">IotRestDevice</span><span class="op">,</span> <span class="nam">RestoreIot</span><span class="op">)</span><span class="op">)</span> <span class="key">else</span> <span class="key">None</span>&nbsp;</span><span class="r"></span></p>
     <p class="run"><span class="n"><a id="t78" href="#t78">78</a></span><span class="t">        <span class="key">return</span> <span class="nam">round</span><span class="op">(</span><span class="op">(</span><span class="nam">channel</span> <span class="key">or</span> <span class="num">0.0</span><span class="op">)</span> <span class="op">/</span> <span class="num">100</span> <span class="op">*</span> <span class="num">255.0</span><span class="op">)</span>&nbsp;</span><span class="r"></span></p>
     <p class="pln"><span class="n"><a id="t79" href="#t79">79</a></span><span class="t">&nbsp;</span><span class="r"></span></p>
     <p class="run"><span class="n"><a id="t80" href="#t80">80</a></span><span class="t">    <span class="op">@</span><span class="nam">translate_command_errors</span>&nbsp;</span><span class="r"></span></p>
@@ -195,7 +195,7 @@
             <a class="nav" href="z_91614c827119f1a9_light_riot_entity_py.html">&#xbb; next</a>
             &nbsp; &nbsp; &nbsp;
             <a class="nav" href="https://coverage.readthedocs.io/en/7.17.5">coverage.py v7.17.5</a>,
-            created at 2026-11-29 00:03 +0000
+            created at 2026-11-29 00:20 +0000
         </p>
     </div>
 </footer>
