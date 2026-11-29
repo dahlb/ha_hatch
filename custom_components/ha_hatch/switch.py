@@ -8,6 +8,7 @@ from typing import Any
 from hatch_rest_api import RestBaby, RestIot, Restore, RestoreIot, RestoreV5, RestPlus
 from hatch_rest_api.iot_device import IotRestDevice
 from homeassistant.components.switch import SwitchDeviceClass, SwitchEntity, SwitchEntityDescription
+from homeassistant.const import EntityCategory
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
@@ -32,6 +33,8 @@ from .restore_entities import (
 )
 
 _LOGGER = logging.getLogger(__name__)
+# The coordinator does the updating; commands need no limit.
+PARALLEL_UPDATES = 0
 ALARM_UNIQUE_ID_SUFFIX = "_switch"
 
 
@@ -165,6 +168,8 @@ class HatchPowerSwitch(HatchEntity[RestPlus], SwitchEntity):
 class HatchToddlerLockSwitch(HatchEntity[IotRestDevice], SwitchEntity):
     """Hatch toddler lock switch."""
 
+    _attr_entity_category = EntityCategory.CONFIG
+
     entity_description = SwitchEntityDescription(
         key="toddler-lock",
         icon="mdi:human-child",
@@ -194,6 +199,7 @@ class HatchToddlerLockSwitch(HatchEntity[IotRestDevice], SwitchEntity):
 class HatchClockTapSwitch(HatchEntity[RestoreV5], SwitchEntity):
     """Hatch clock tap switch."""
 
+    _attr_entity_category = EntityCategory.CONFIG
     _attr_icon = "mdi:gesture-tap"
 
     def __init__(self, coordinator: HatchDataUpdateCoordinator, thing_name: str) -> None:

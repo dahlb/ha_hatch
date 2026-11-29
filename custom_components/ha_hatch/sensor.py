@@ -10,7 +10,7 @@ from typing import Any
 
 from hatch_rest_api import RestIot, Restore, RestoreIot, RestoreV5, RestPlus
 from homeassistant.components.sensor import SensorDeviceClass, SensorEntity, SensorEntityDescription
-from homeassistant.const import PERCENTAGE
+from homeassistant.const import PERCENTAGE, EntityCategory
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.typing import StateType
@@ -36,6 +36,8 @@ from .restore_entities import (
 )
 
 _LOGGER = logging.getLogger(__name__)
+# The coordinator does the updating; commands need no limit.
+PARALLEL_UPDATES = 0
 ALARM_REPEAT_UNIQUE_ID_SUFFIX = "_repeat"
 
 
@@ -129,6 +131,8 @@ async def async_setup_entry(
 class HatchBattery(HatchEntity[RestPlus | RestIot], SensorEntity):
     """Hatch battery."""
 
+    _attr_entity_category = EntityCategory.DIAGNOSTIC
+
     entity_description = SensorEntityDescription(
         key="battery",
         device_class=SensorDeviceClass.BATTERY,
@@ -148,6 +152,8 @@ class HatchBattery(HatchEntity[RestPlus | RestIot], SensorEntity):
 
 class HatchCharging(HatchEntity[RestIot], SensorEntity):
     """Hatch charging."""
+
+    _attr_entity_category = EntityCategory.DIAGNOSTIC
 
     entity_description = SensorEntityDescription(
         key="charging",

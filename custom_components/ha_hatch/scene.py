@@ -31,6 +31,8 @@ from .hatch_data_update_coordinator import HatchConfigEntry, HatchDataUpdateCoor
 from .hatch_entity import HatchEntity
 
 _LOGGER = logging.getLogger(__name__)
+# The coordinator does the updating; commands need no limit.
+PARALLEL_UPDATES = 0
 
 
 async def async_setup_entry(

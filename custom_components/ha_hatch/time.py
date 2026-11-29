@@ -8,6 +8,7 @@ from typing import Any
 
 from hatch_rest_api import Restore, RestoreIot, RestoreV5
 from homeassistant.components.time import TimeEntity, TimeEntityDescription
+from homeassistant.const import EntityCategory
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
@@ -27,6 +28,8 @@ from .hatch_entity import HatchEntity
 from .restore_entities import RestoreAlarmTime, RestoreClockTime, async_setup_restore_alarm_entities
 
 _LOGGER = logging.getLogger(__name__)
+# The coordinator does the updating; commands need no limit.
+PARALLEL_UPDATES = 0
 ALARM_WAKE_TIME_UNIQUE_ID_SUFFIX = "_wake_time"
 
 # The Hatch app exposes a single clock start time and a single end time, but the
@@ -153,6 +156,8 @@ async def async_setup_entry(
 
 class HatchClockScheduleTime(HatchEntity[RestoreV5], TimeEntity):
     """Hatch clock schedule time."""
+
+    _attr_entity_category = EntityCategory.CONFIG
 
     def __init__(
         self,

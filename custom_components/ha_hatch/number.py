@@ -6,7 +6,7 @@ import logging
 
 from hatch_rest_api import RestoreV5
 from homeassistant.components.number import NumberEntity, NumberMode
-from homeassistant.const import PERCENTAGE
+from homeassistant.const import PERCENTAGE, EntityCategory
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
@@ -15,6 +15,8 @@ from .hatch_data_update_coordinator import HatchConfigEntry, HatchDataUpdateCoor
 from .hatch_entity import HatchEntity
 
 _LOGGER = logging.getLogger(__name__)
+# The coordinator does the updating; commands need no limit.
+PARALLEL_UPDATES = 0
 
 
 async def async_setup_entry(
@@ -46,6 +48,7 @@ async def async_setup_entry(
 class ClockDaytimeBrightnessNumber(HatchEntity[RestoreV5], NumberEntity):
     """Clock daytime brightness number."""
 
+    _attr_entity_category = EntityCategory.CONFIG
     _attr_icon = "mdi:weather-sunny"
     _attr_native_min_value = 0
     _attr_native_max_value = 100
@@ -77,6 +80,7 @@ class ClockDaytimeBrightnessNumber(HatchEntity[RestoreV5], NumberEntity):
 class ClockNighttimeBrightnessNumber(HatchEntity[RestoreV5], NumberEntity):
     """Clock nighttime brightness number."""
 
+    _attr_entity_category = EntityCategory.CONFIG
     _attr_icon = "mdi:weather-night"
     _attr_native_min_value = 0
     _attr_native_max_value = 100

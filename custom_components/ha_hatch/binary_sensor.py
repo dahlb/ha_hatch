@@ -10,6 +10,7 @@ from homeassistant.components.binary_sensor import (
     BinarySensorEntity,
     BinarySensorEntityDescription,
 )
+from homeassistant.const import EntityCategory
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
@@ -17,6 +18,8 @@ from .hatch_data_update_coordinator import HatchConfigEntry, HatchDataUpdateCoor
 from .hatch_entity import HatchEntity
 
 _LOGGER = getLogger(__name__)
+# The coordinator does the updating; commands need no limit.
+PARALLEL_UPDATES = 0
 
 
 async def async_setup_entry(
@@ -34,6 +37,8 @@ async def async_setup_entry(
 
 class HatchOnlineSensor(HatchEntity[RestDevice], BinarySensorEntity):
     """Hatch online sensor."""
+
+    _attr_entity_category = EntityCategory.DIAGNOSTIC
 
     def __init__(self, coordinator: HatchDataUpdateCoordinator, thing_name: str) -> None:
         """Initialize the hatch online sensor."""
