@@ -44,7 +44,6 @@ class ClockScheduleTime:
     """A Restore 2/3 clock schedule time: how to read and set it."""
 
     entity_type: str
-    icon: str
     value: Callable[[RestoreV5], str | None]
     setter: Callable[[RestoreV5], Callable[[time], None]]
 
@@ -52,13 +51,11 @@ class ClockScheduleTime:
 CLOCK_SCHEDULE_TIMES = (
     ClockScheduleTime(
         entity_type="Clock Turn On At",
-        icon="mdi:clock-start",
         value=lambda device: device.clock_turn_on_at,
         setter=lambda device: device.set_clock_turn_on_at,
     ),
     ClockScheduleTime(
         entity_type="Clock Turn Off At",
-        icon="mdi:clock-end",
         value=lambda device: device.clock_turn_off_at,
         setter=lambda device: device.set_clock_turn_off_at,
     ),
@@ -187,7 +184,6 @@ class HatchClockScheduleTime(HatchEntity[RestoreV5], TimeEntity):
     ) -> None:
         """Initialize the hatch clock schedule time."""
         self._schedule_time = schedule_time
-        self._attr_icon = schedule_time.icon
         super().__init__(
             coordinator=coordinator,
             thing_name=thing_name,

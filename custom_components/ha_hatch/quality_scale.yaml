@@ -1,0 +1,111 @@
+rules:
+  # Bronze
+  action-setup: done
+  appropriate-polling:
+    status: done
+    comment: >
+      Devices push their state over MQTT. The coordinator only logs in again
+      shortly before the AWS credentials expire, about hourly, and alarms are
+      refreshed every 10 minutes.
+  brands:
+    status: todo
+    comment: >
+      Hatch has no brand images in the integration yet; add brand/icon.png and
+      brand/logo.png to custom_components/ha_hatch.
+  common-modules: done
+  config-flow: done
+  config-flow-test-coverage: done
+  dependency-transparency: done
+  docs-actions: done
+  docs-conditions:
+    status: exempt
+    comment: The integration provides no conditions.
+  docs-high-level-description: done
+  docs-installation-instructions: done
+  docs-removal-instructions: done
+  docs-triggers:
+    status: exempt
+    comment: The integration provides no triggers.
+  entity-event-setup: done
+  entity-unique-id: done
+  has-entity-name:
+    status: todo
+    comment: >
+      Every entity has an entity name except the favorite scenes, which are
+      named after the favorite alone ("Preset 2 - Rain"). Moving them to the
+      device's name would change existing scene names.
+  runtime-data: done
+  test-before-configure: done
+  test-before-setup: done
+  unique-config-entry: done
+
+  # Silver
+  action-exceptions: done
+  config-entry-unloading: done
+  docs-configuration-parameters: done
+  docs-installation-parameters: done
+  entity-unavailable: done
+  integration-owner: done
+  log-when-unavailable: done
+  parallel-updates: done
+  reauthentication-flow: done
+  test-coverage: done
+
+  # Gold
+  devices: done
+  diagnostics: done
+  discovery:
+    status: exempt
+    comment: Devices are found through the Hatch cloud account, not on the local network.
+  discovery-update-info:
+    status: exempt
+    comment: Devices are found through the Hatch cloud account, not on the local network.
+  docs-data-update: done
+  docs-examples: done
+  docs-known-limitations: done
+  docs-supported-devices: done
+  docs-supported-functions: done
+  docs-troubleshooting: done
+  docs-use-cases: done
+  dynamic-devices:
+    status: todo
+    comment: >
+      Entities are created when the integration loads; a device added in the
+      Hatch app needs a reload before it gets entities.
+  entity-category: done
+  entity-device-class: done
+  entity-disabled-by-default:
+    status: todo
+    comment: >
+      Less used entities, such as the original Restore's firmware version and
+      Wifi signal sensors, could be disabled by default.
+  entity-translations: done
+  exception-translations:
+    status: todo
+    comment: >
+      Command failures and the alarm sound error are translated; the
+      set_alarm_weekdays service and the original Restore's errors still raise
+      English-only messages.
+  icon-translations:
+    status: todo
+    comment: >
+      Icons are in icons.json, except the Charging Status sensor's, which
+      depends on free-text states, and the alarm entities named after the
+      alarm in the Hatch app, which have no translation key.
+  reconfiguration-flow: done
+  repair-issues:
+    status: todo
+    comment: >
+      A mismatched awscrt version only backs off for an hour and logs; a repair
+      issue would tell the user what to fix.
+  stale-devices:
+    status: todo
+    comment: >
+      A device removed from the Hatch account keeps its device and entities in
+      Home Assistant, shown as unavailable, and its device page offers no way
+      to delete it.
+
+  # Platinum
+  async-dependency: done
+  inject-websession: done
+  strict-typing: done

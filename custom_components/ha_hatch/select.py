@@ -64,7 +64,6 @@ class ClockModeSelect(HatchEntity[RestoreV5], SelectEntity):
     """Clock mode select."""
 
     _attr_entity_category = EntityCategory.CONFIG
-    _attr_icon = "mdi:clock-time-four-outline"
 
     def __init__(self, coordinator: HatchDataUpdateCoordinator, thing_name: str) -> None:
         """Initialize the clock mode select."""

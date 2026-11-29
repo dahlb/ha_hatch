@@ -49,7 +49,6 @@ class ClockDaytimeBrightnessNumber(HatchEntity[RestoreV5], NumberEntity):
     """Clock daytime brightness number."""
 
     _attr_entity_category = EntityCategory.CONFIG
-    _attr_icon = "mdi:weather-sunny"
     _attr_native_min_value = 0
     _attr_native_max_value = 100
     _attr_native_step = 1
@@ -81,7 +80,6 @@ class ClockNighttimeBrightnessNumber(HatchEntity[RestoreV5], NumberEntity):
     """Clock nighttime brightness number."""
 
     _attr_entity_category = EntityCategory.CONFIG
-    _attr_icon = "mdi:weather-night"
     _attr_native_min_value = 0
     _attr_native_max_value = 100
     _attr_native_step = 1

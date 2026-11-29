@@ -7,6 +7,10 @@
         "data": {
           "email": "Email",
           "password": "Password"
+        },
+        "data_description": {
+          "email": "The email address you sign in to the Hatch app with.",
+          "password": "The password of that Hatch account."
         }
       },
       "reauth_confirm": {
@@ -14,6 +18,9 @@
         "description": "Hatch no longer accepts the saved password for {email}. Enter the account's current password.",
         "data": {
           "password": "Password"
+        },
+        "data_description": {
+          "password": "The account's current password in the Hatch app."
         }
       },
       "reconfigure": {
@@ -22,6 +29,10 @@
         "data": {
           "email": "Email",
           "password": "Password"
+        },
+        "data_description": {
+          "email": "The email address you sign in to the Hatch app with. It must be the same account.",
+          "password": "The password of that Hatch account."
         }
       }
     },
@@ -44,6 +55,11 @@
           "turn_on_media": "Auto turn on Rest+ when media play starts",
           "turn_on_light": "Auto turn on Rest+ when light turns on",
           "numbered_preset_scenes": "Show preset numbers in favorite scene names"
+        },
+        "data_description": {
+          "turn_on_media": "Playing a sound on a Rest+ also turns the Rest+ on.",
+          "turn_on_light": "Turning on a Rest+ light also turns the Rest+ on.",
+          "numbered_preset_scenes": "Start each favorite scene's name with its preset number, for example \"Preset 2 - Rain\"."
         }
       }
     }
@@ -70,6 +86,12 @@
         "name": "Clock"
       },
       "light": {
+        "name": "Light"
+      },
+      "restore_clock": {
+        "name": "Clock"
+      },
+      "restore_light": {
         "name": "Light"
       }
     },
