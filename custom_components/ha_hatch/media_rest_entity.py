@@ -39,11 +39,12 @@ class MediaRestEntity(HatchEntity[RestMini | RestPlus], MediaPlayerEntity):
         """Initialize the media rest entity."""
         super().__init__(coordinator=coordinator, thing_name=thing_name, entity_type="Media Player")
         self.config_turn_on_media: bool = config_turn_on_media
+        # The devices cannot pause: silencing them clears the track, so only
+        # stop is offered, as on the riot media player.
         if isinstance(self.rest_device, RestMini):
             self._attr_sound_mode_list = [x.name for x in REST_MINI_AUDIO_TRACKS[1:]]
             self._attr_supported_features = (
-                MediaPlayerEntityFeature.PAUSE
-                | MediaPlayerEntityFeature.PLAY
+                MediaPlayerEntityFeature.PLAY
                 | MediaPlayerEntityFeature.STOP
                 | MediaPlayerEntityFeature.SELECT_SOUND_MODE
                 | MediaPlayerEntityFeature.VOLUME_SET
@@ -52,8 +53,7 @@ class MediaRestEntity(HatchEntity[RestMini | RestPlus], MediaPlayerEntity):
         else:
             self._attr_sound_mode_list = [x.name for x in REST_PLUS_AUDIO_TRACKS[1:]]
             self._attr_supported_features = (
-                MediaPlayerEntityFeature.PAUSE
-                | MediaPlayerEntityFeature.PLAY
+                MediaPlayerEntityFeature.PLAY
                 | MediaPlayerEntityFeature.STOP
                 | MediaPlayerEntityFeature.SELECT_SOUND_MODE
                 | MediaPlayerEntityFeature.VOLUME_SET
@@ -110,11 +110,6 @@ class MediaRestEntity(HatchEntity[RestMini | RestPlus], MediaPlayerEntity):
         await self._async_set_track(self.sound_mode)
         if self.config_turn_on_media:
             await self.async_turn_on()
-
-    @translate_command_errors
-    async def async_media_pause(self) -> None:
-        """Pause playback."""
-        await self._async_set_track(None)
 
     @translate_command_errors
     async def async_media_stop(self) -> None:

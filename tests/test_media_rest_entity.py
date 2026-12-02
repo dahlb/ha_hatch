@@ -6,7 +6,7 @@ from typing import Any
 
 from hatch_rest_api import RestMini, RestMiniAudioTrack, RestPlus, RestPlusAudioTrack
 from hatch_rest_api.util import convert_from_percentage
-from homeassistant.components.media_player import MediaPlayerState
+from homeassistant.components.media_player import MediaPlayerEntityFeature, MediaPlayerState
 import pytest
 
 from custom_components.ha_hatch.media_rest_entity import MediaRestEntity
@@ -23,6 +23,17 @@ def _player(
     device._update_local_state(state)
     client.published.clear()
     return MediaRestEntity(FakeCoordinator([device]), THING, turn_on_media), client
+
+
+@pytest.mark.parametrize("device_class", [RestMini, RestPlus])
+def test_offers_stop_not_pause(device_class: type) -> None:
+    """The player offers stop, not pause, since the device cannot resume a sound.
+
+    Home Assistant shows a pause button instead of stop when pause is offered.
+    """
+    player, _ = _player(device_class, {})
+    assert player.supported_features & MediaPlayerEntityFeature.STOP
+    assert not player.supported_features & MediaPlayerEntityFeature.PAUSE
 
 
 @pytest.mark.parametrize("device_class", [RestMini, RestPlus])
@@ -65,12 +76,12 @@ def test_rest_plus_state() -> None:
 
 
 async def test_rest_mini_commands() -> None:
-    """Volume, sound mode, pause and stop send the Rest Mini's updates."""
+    """Volume, sound mode and stop send the Rest Mini's updates."""
     player, client = _player(RestMini, {"current": {"playing": "none", "sound": {"id": 0, "v": 0}}})
 
     await player.async_set_volume_level(0.4)
     await player.async_select_sound_mode("Water")
-    await player.async_media_pause()
+    await player.async_media_stop()
     await player.async_select_sound_mode("NotATrack")
 
     assert client.published[0] == {"current": {"sound": {"v": convert_from_percentage(40)}}}
