@@ -37,7 +37,7 @@ class LightRestoreIotEntity(HatchEntity[IotDevice], LightEntity):
     @property
     def is_on(self) -> bool | None:
         """Return whether the entity is on."""
-        if self.rest_device.is_light_on:
+        if self.rest_device.is_light_on and any(self.rgbw_color):
             self._last_light_on_colors["r"] = self.rest_device.red
             self._last_light_on_colors["g"] = self.rest_device.green
             self._last_light_on_colors["b"] = self.rest_device.blue
@@ -60,6 +60,14 @@ class LightRestoreIotEntity(HatchEntity[IotDevice], LightEntity):
             self.rest_device.white,
         )
 
+    def _current_or_last_rgbw(self) -> tuple[int, int, int, int]:
+        """Return the device color, or the last visible one if the device reports black."""
+        rgbw = self.rgbw_color
+        if any(rgbw):
+            return rgbw
+        last = self._last_light_on_colors
+        return (last["r"], last["g"], last["b"], last["w"])
+
     @translate_command_errors
     async def async_turn_on(self, **kwargs: Any) -> None:
         """Turn the entity on."""
@@ -78,7 +86,7 @@ class LightRestoreIotEntity(HatchEntity[IotDevice], LightEntity):
 
         # Convert Home Assistant brightness (0-255) to percent (0-100)
         brightness = round(kwargs.get(ATTR_BRIGHTNESS, self.brightness or 0) / 255 * 100)
-        red, green, blue, white = kwargs.get(ATTR_RGBW_COLOR, self.rgbw_color)
+        red, green, blue, white = kwargs.get(ATTR_RGBW_COLOR) or self._current_or_last_rgbw()
 
         # Add white offset to RGB values to prevent black display in the Hatch
         # app when setting white values. Matches Android app behavior.
