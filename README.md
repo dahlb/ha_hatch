@@ -18,9 +18,9 @@
 | custom\_components/ha\_hatch/hatch\_entity.py                    |       58 |        0 |       10 |        0 |    100% |           |
 | custom\_components/ha\_hatch/light.py                            |       35 |        0 |        8 |        0 |    100% |           |
 | custom\_components/ha\_hatch/light\_rest\_entity.py              |       41 |        0 |        4 |        0 |    100% |           |
-| custom\_components/ha\_hatch/light\_restoreiot\_entity.py        |       50 |        0 |        6 |        1 |     98% |   85-\>92 |
+| custom\_components/ha\_hatch/light\_restoreiot\_entity.py        |       56 |        1 |        8 |        1 |     97% |        67 |
 | custom\_components/ha\_hatch/light\_riot\_clock\_entity.py       |       63 |        0 |       14 |        0 |    100% |           |
-| custom\_components/ha\_hatch/light\_riot\_entity.py              |       47 |        0 |        8 |        1 |     98% |   75-\>77 |
+| custom\_components/ha\_hatch/light\_riot\_entity.py              |       53 |        0 |       10 |        0 |    100% |           |
 | custom\_components/ha\_hatch/media\_player.py                    |       25 |        0 |        4 |        0 |    100% |           |
 | custom\_components/ha\_hatch/media\_rest\_entity.py              |       66 |        1 |       14 |        2 |     96% |124, 134-\>exit |
 | custom\_components/ha\_hatch/media\_riot\_entity.py              |      117 |        4 |       32 |        4 |     95% |121, 171, 178-179, 207-\>217, 213-\>217 |
@@ -34,7 +34,7 @@
 | custom\_components/ha\_hatch/services.py                         |       87 |        3 |       36 |        4 |     94% |108-\>101, 131, 158, 189 |
 | custom\_components/ha\_hatch/switch.py                           |      141 |        1 |       28 |        3 |     98% |90-\>94, 264-\>exit, 277 |
 | custom\_components/ha\_hatch/time.py                             |      116 |        0 |       22 |        2 |     99% |121-\>125, 237-\>exit |
-| **TOTAL**                                                        | **2465** |   **22** |  **574** |   **35** | **98%** |           |
+| **TOTAL**                                                        | **2477** |   **23** |  **578** |   **34** | **98%** |           |
 
 
 ## Setup coverage badge
