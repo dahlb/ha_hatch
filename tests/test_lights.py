@@ -292,3 +292,65 @@ def test_dual_channel_clock_with_an_unreadable_schedule_shows_night() -> None:
     }
     clock, _, _ = _light(LightRiotClockEntity, RestoreV5, state)
     assert clock.brightness == 26
+
+
+# ---- Brightness-only turn-on while the device reports black (#334) ---------------
+
+RIOT_OFF = {
+    "current": {
+        "playing": "none",
+        "color": {"id": NO_COLOR_ID, "r": 0, "g": 0, "b": 0, "w": 0, "i": 0},
+    }
+}
+
+
+async def test_riot_brightness_only_turn_on_uses_the_last_color() -> None:
+    """A call with only brightness must not send the all-zero color an off light reports."""
+    light, device, client = _light(LightRiotEntity, RestIot, RIOT_GREEN)
+    assert light.is_on  # remembers green
+    device._update_local_state(RIOT_OFF)
+    assert light.is_on is False
+
+    await light.async_turn_on(**{ATTR_BRIGHTNESS: 153})
+
+    color = client.published[0]["current"]["color"]
+    assert (color["r"], color["g"], color["b"]) == (0, convert_from_hex(255), 0)
+    assert color["i"] == convert_from_percentage(60)
+
+
+async def test_riot_brightness_only_turn_on_never_seen_on_uses_the_default_grey() -> None:
+    """With no color remembered, the default grey is used rather than black."""
+    light, _, client = _light(LightRiotEntity, RestIot, RIOT_OFF)
+
+    await light.async_turn_on(**{ATTR_BRIGHTNESS: 153})
+
+    color = client.published[0]["current"]["color"]
+    assert (color["r"], color["g"], color["b"]) == (convert_from_hex(127),) * 3
+
+
+async def test_riot_a_black_on_state_does_not_replace_the_last_color() -> None:
+    """If the device reports the light on but black, a later plain turn-on still restores color."""
+    light, device, client = _light(LightRiotEntity, RestIot, RIOT_GREEN)
+    assert light.is_on
+    black = {"id": CUSTOM_COLOR_ID, "r": 0, "g": 0, "b": 0, "i": 16384, "w": 0}
+    device._update_local_state({"current": {"playing": "remote", "color": black}})
+    assert light.is_on is True  # on, but every channel is zero
+
+    await light.async_turn_on()
+
+    color = client.published[0]["current"]["color"]
+    assert (color["r"], color["g"], color["b"]) == (0, convert_from_hex(255), 0)
+
+
+async def test_restore_iot_brightness_only_turn_on_uses_the_last_color() -> None:
+    """The Restore light does the same: brightness alone keeps the last visible color."""
+    light, device, client = _light(LightRestoreIotEntity, RestoreIot, RESTORE_BLUE)
+    assert light.is_on  # remembers blue
+    device._update_local_state(RIOT_OFF)
+    assert light.is_on is False
+
+    await light.async_turn_on(**{ATTR_BRIGHTNESS: 125})
+
+    color = client.published[0]["current"]["color"]
+    assert (color["r"], color["g"], color["b"]) == (0, 0, convert_from_hex(255))
+    assert color["i"] == convert_from_percentage(49)

@@ -36,7 +36,7 @@ class LightRiotEntity(HatchEntity[IotRestDevice], LightEntity):
     @property
     def is_on(self) -> bool | None:
         """Return whether the entity is on."""
-        if self.rest_device.is_light_on:
+        if self.rest_device.is_light_on and any(self.rgb_color):
             self._last_light_on_colors["r"] = self.rest_device.red
             self._last_light_on_colors["g"] = self.rest_device.green
             self._last_light_on_colors["b"] = self.rest_device.blue
@@ -57,6 +57,14 @@ class LightRiotEntity(HatchEntity[IotRestDevice], LightEntity):
             self.rest_device.blue,
         )
 
+    def _current_or_last_rgb(self) -> tuple[int, int, int]:
+        """Return the device color, or the last visible one if the device reports black."""
+        rgb = self.rgb_color
+        if any(rgb):
+            return rgb
+        last = self._last_light_on_colors
+        return (last["r"], last["g"], last["b"])
+
     @translate_command_errors
     async def async_turn_on(self, **kwargs: Any) -> None:
         """Turn the entity on."""
@@ -67,7 +75,7 @@ class LightRiotEntity(HatchEntity[IotRestDevice], LightEntity):
             brightness = round(kwargs[ATTR_BRIGHTNESS] * 100 / 255.0)
         else:
             brightness = round((self.brightness or 0) * 100 / 255.0)
-        rgb: tuple[int, int, int] = kwargs.get(ATTR_RGB_COLOR, self.rgb_color)
+        rgb: tuple[int, int, int] = kwargs.get(ATTR_RGB_COLOR) or self._current_or_last_rgb()
 
         if kwargs:
             _LOGGER.debug("Changing light rgb to %s and brightness to %s", rgb, brightness)
