@@ -653,6 +653,41 @@ async def test_power_and_toddler_lock_switches(
     assert household.clients["riot"].published == [{"toddlerLock": {"turnOnMode": "never"}}]
 
 
+async def test_rest_baby_has_toddler_lock_not_power_switch(
+    hass: HomeAssistant, loaded: tuple[MockConfigEntry, Household]
+) -> None:
+    """Rest Baby exposes toddler lock, not power switch (it has no set_on command)."""
+    registry = er.async_get(hass)
+    assert registry.async_get_entity_id("switch", DOMAIN, "thing-baby_toddler_lock") is not None
+    assert registry.async_get_entity_id("switch", DOMAIN, "thing-baby_power_switch") is None
+
+
+async def test_rest_baby_removes_stale_power_switch_on_setup(hass: HomeAssistant) -> None:
+    """An existing Rest Baby power switch entry is removed from the registry on setup."""
+    household = Household()
+    entry = MockConfigEntry(
+        domain=DOMAIN,
+        title=EMAIL,
+        unique_id=EMAIL,
+        version=CONFIG_FLOW_VERSION,
+        data={CONF_EMAIL: EMAIL, CONF_PASSWORD: "password"},
+    )
+    entry.add_to_hass(hass)
+    registry = er.async_get(hass)
+    registry.async_get_or_create("switch", DOMAIN, "thing-baby_power_switch", config_entry=entry)
+    assert registry.async_get_entity_id("switch", DOMAIN, "thing-baby_power_switch") is not None
+
+    with (
+        patch.object(coordinator_module, "get_rest_devices", household.get_rest_devices),
+        patch.object(coordinator_module, "async_get_clientsession"),
+    ):
+        assert await hass.config_entries.async_setup(entry.entry_id)
+        await hass.async_block_till_done()
+
+    assert registry.async_get_entity_id("switch", DOMAIN, "thing-baby_power_switch") is None
+    assert registry.async_get_entity_id("switch", DOMAIN, "thing-plus_power_switch") is not None
+
+
 def _alarm_entity(hass: HomeAssistant, entry: MockConfigEntry, platform: str, suffix: str) -> str:
     return next(
         registry_entry.entity_id

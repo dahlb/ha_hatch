@@ -10,6 +10,7 @@ from hatch_rest_api.iot_device import IotRestDevice
 from homeassistant.components.switch import SwitchDeviceClass, SwitchEntity, SwitchEntityDescription
 from homeassistant.const import EntityCategory
 from homeassistant.core import HomeAssistant
+from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
 from .alarm import (
@@ -23,6 +24,7 @@ from .alarm import (
     update_alarm_entity_names,
 )
 from .commands import translate_command_errors
+from .const import DOMAIN
 from .hatch_data_update_coordinator import HatchConfigEntry, HatchDataUpdateCoordinator
 from .hatch_entity import HatchEntity, async_add_device_entities
 from .restore_entities import (
@@ -51,17 +53,17 @@ async def async_setup_entry(
             entities.append(
                 HatchPowerSwitch(coordinator=coordinator, thing_name=rest_device.thing_name)
             )
-        if isinstance(rest_device, RestIot):
+        if isinstance(rest_device, RestIot | RestBaby):
             entities.append(
                 HatchToddlerLockSwitch(coordinator=coordinator, thing_name=rest_device.thing_name)
             )
         if isinstance(rest_device, RestBaby):
-            entities.append(
-                HatchToddlerLockSwitch(coordinator=coordinator, thing_name=rest_device.thing_name)
-            )
-            entities.append(
-                HatchPowerSwitch(coordinator=coordinator, thing_name=rest_device.thing_name)
-            )
+            # Remove stale power switch entities left from earlier versions.
+            registry = er.async_get(hass)
+            if entity_id := registry.async_get_entity_id(
+                "switch", DOMAIN, f"{rest_device.thing_name}_power_switch"
+            ):
+                registry.async_remove(entity_id)
         # RestoreV4 subclasses RestoreV5, so this covers both.
         if isinstance(rest_device, RestoreV5):
             entities.append(
