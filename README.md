@@ -32,9 +32,9 @@
 | custom\_components/ha\_hatch/select.py                           |       45 |        0 |        8 |        0 |    100% |           |
 | custom\_components/ha\_hatch/sensor.py                           |      106 |        1 |       24 |        3 |     97% |81-\>85, 220-\>exit, 233 |
 | custom\_components/ha\_hatch/services.py                         |       87 |        3 |       36 |        4 |     94% |108-\>101, 131, 158, 189 |
-| custom\_components/ha\_hatch/switch.py                           |      141 |        1 |       28 |        3 |     98% |90-\>94, 264-\>exit, 277 |
+| custom\_components/ha\_hatch/switch.py                           |      144 |        1 |       30 |        3 |     98% |92-\>96, 266-\>exit, 279 |
 | custom\_components/ha\_hatch/time.py                             |      116 |        0 |       22 |        2 |     99% |121-\>125, 237-\>exit |
-| **TOTAL**                                                        | **2502** |   **24** |  **594** |   **34** | **98%** |           |
+| **TOTAL**                                                        | **2505** |   **24** |  **596** |   **34** | **98%** |           |
 
 
 ## Setup coverage badge
