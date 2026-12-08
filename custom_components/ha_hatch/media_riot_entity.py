@@ -101,6 +101,13 @@ class MediaRiotEntity(HatchEntity[IotDevice], MediaPlayerEntity):
             | MediaPlayerEntityFeature.SELECT_SOURCE
         )
         self._attr_extra_state_attributes = {}
+        self._last_sound_mode: str | None = self.sound_mode
+
+    def _handle_coordinator_update(self) -> None:
+        """Handle updated data from the coordinator."""
+        if (sound_mode := self.sound_mode) is not None:
+            self._last_sound_mode = sound_mode
+        super()._handle_coordinator_update()
 
     @property
     def state(self) -> MediaPlayerState | None:
@@ -124,6 +131,7 @@ class MediaRiotEntity(HatchEntity[IotDevice], MediaPlayerEntity):
         elif (
             isinstance(self.rest_device, (RestBaby, RestIot))
             and self.rest_device.audio_track is not None
+            and self.rest_device.audio_track not in (RestBabyAudioTrack.NONE, RIoTAudioTrack.NONE)
         ):
             _LOGGER.debug("Audio track found: %s", self.rest_device.audio_track)
             sound_mode = self.rest_device.audio_track.name
@@ -172,29 +180,29 @@ class MediaRiotEntity(HatchEntity[IotDevice], MediaPlayerEntity):
 
     @translate_command_errors
     async def async_media_play(self) -> None:
-        """Start playback."""
+        """Start or resume playback."""
         _LOGGER.debug("media play")
         if self.rest_device.is_playing:
             _LOGGER.debug("media player already playing")
             return
-        new_sound_mode = self.sound_mode or next(iter(self._attr_sound_mode_list or []), None)
+        new_sound_mode = (
+            self.sound_mode
+            or self._last_sound_mode
+            or next(iter(self._attr_sound_mode_list or []), None)
+        )
         if new_sound_mode is None:
             _LOGGER.debug("no sound available to play")
             return
         _LOGGER.debug("selecting sound mode of %s", new_sound_mode)
         await self.async_select_sound_mode(new_sound_mode)
 
-    @translate_command_errors
-    async def async_select_sound_mode(self, sound_mode: str) -> None:
-        """Select a sound mode."""
-        _LOGGER.debug("Select sound mode: %s", sound_mode)
-        device = self.rest_device
-        if not isinstance(device, IotSoundDevice):
-            raise ServiceValidationError(
-                translation_domain=DOMAIN,
-                translation_key="sound_not_supported",
-                translation_placeholders={"target": device.device_name},
-            )
+    async def _async_play_sound_mode(self, device: IotSoundDevice, sound_mode: str) -> None:
+        """Send the device command to play a sound mode.
+
+        Args:
+            device: Sound-capable IoT device to command.
+            sound_mode: Sound mode name to play.
+        """
         # Program and custom sounds are full payloads, which play on any device.
         payload = self._program_sounds.get(sound_mode) or self._custom_sounds.get(sound_mode)
         if payload is not None:
@@ -218,12 +226,29 @@ class MediaRiotEntity(HatchEntity[IotDevice], MediaPlayerEntity):
         await device.async_command(device.set_sound, sound_mode)
 
     @translate_command_errors
+    async def async_select_sound_mode(self, sound_mode: str) -> None:
+        """Select a sound mode."""
+        _LOGGER.debug("Select sound mode: %s", sound_mode)
+        device = self.rest_device
+        if not isinstance(device, IotSoundDevice):
+            raise ServiceValidationError(
+                translation_domain=DOMAIN,
+                translation_key="sound_not_supported",
+                translation_placeholders={"target": device.device_name},
+            )
+        await self._async_play_sound_mode(device, sound_mode)
+        if self._attr_sound_mode_list and sound_mode in self._attr_sound_mode_list:
+            self._last_sound_mode = sound_mode
+
+    @translate_command_errors
     async def async_media_stop(self) -> None:
         """Stop playback.
 
         A Rest+ (RestIot) stops only its sound so a light that is on stays on; other
         devices have no sound-only stop and are turned off.
         """
+        if (sound_mode := self.sound_mode) is not None:
+            self._last_sound_mode = sound_mode
         if isinstance(self.rest_device, RestIot):
             _LOGGER.debug("media stop: stopping sound only")
             await self.rest_device.async_command(self.rest_device.stop_sound)

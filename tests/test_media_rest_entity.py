@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from typing import Any
+from unittest.mock import patch
 
 from hatch_rest_api import RestMini, RestMiniAudioTrack, RestPlus, RestPlusAudioTrack
 from hatch_rest_api.util import convert_from_percentage
@@ -123,3 +124,109 @@ async def test_rest_plus_turn_off_stops_the_sound() -> None:
         {"isPowered": True},
         {"a": {"t": RestPlusAudioTrack.NONE.value}},
     ]
+
+
+@pytest.mark.parametrize(
+    ("device_class", "state"),
+    [
+        (RestMini, {"current": {"playing": "none", "sound": {"id": 0, "v": 0}}}),
+        (RestPlus, {"isPowered": True, "a": {"t": 0, "v": 0}}),
+    ],
+)
+def test_sound_mode_is_none_when_stopped(device_class: type, state: dict[str, Any]) -> None:
+    """When the device reports track NONE, sound_mode is None rather than 'NONE'."""
+    player, _ = _player(device_class, state)
+    assert player.sound_mode is None
+
+
+async def test_rest_mini_play_resumes_previous_sound_after_stop() -> None:
+    """Pressing play after stopping a Rest Mini resumes the last played track."""
+    player, client = _player(RestMini, {"current": {"playing": "none", "sound": {"id": 0, "v": 0}}})
+
+    await player.async_select_sound_mode("Water")
+    await player.async_media_stop()
+    player.rest_device._update_local_state({"current": {"playing": "none", "sound": {"id": 0}}})
+    client.published.clear()
+
+    await player.async_media_play()
+
+    assert len(client.published) == 1
+    assert client.published[0]["current"]["sound"]["id"] == RestMiniAudioTrack.Water.value
+
+
+async def test_rest_plus_play_resumes_previous_sound_after_stop() -> None:
+    """Pressing play after stopping a Rest+ resumes the last played track."""
+    player, client = _player(
+        RestPlus, {"isPowered": True, "a": {"t": RestPlusAudioTrack.Ocean.value, "v": 0}}
+    )
+
+    await player.async_media_stop()
+    player.rest_device._update_local_state({"isPowered": True, "a": {"t": 0}})
+    client.published.clear()
+
+    await player.async_media_play()
+
+    assert client.published == [{"a": {"t": RestPlusAudioTrack.Ocean.value}}]
+
+
+async def test_rest_mini_play_resumes_sound_started_externally() -> None:
+    """A track reported via coordinator update is remembered after stopping."""
+    player, client = _player(RestMini, {"current": {"playing": "none", "sound": {"id": 0, "v": 0}}})
+
+    with patch.object(player, "schedule_update_ha_state"):
+        player.rest_device._update_local_state(
+            {"current": {"playing": "remote", "sound": {"id": RestMiniAudioTrack.Ocean.value}}}
+        )
+        player._handle_coordinator_update()
+        player.rest_device._update_local_state({"current": {"playing": "none", "sound": {"id": 0}}})
+        player._handle_coordinator_update()
+    client.published.clear()
+
+    await player.async_media_play()
+
+    assert len(client.published) == 1
+    assert client.published[0]["current"]["sound"]["id"] == RestMiniAudioTrack.Ocean.value
+
+
+@pytest.mark.parametrize(
+    ("device_class", "state", "expected_track_id"),
+    [
+        (
+            RestMini,
+            {"current": {"playing": "none", "sound": {"id": 0, "v": 0}}},
+            RestMiniAudioTrack.Heartbeat.value,
+        ),
+        (
+            RestPlus,
+            {"isPowered": True, "a": {"t": 0, "v": 0}},
+            RestPlusAudioTrack.Stream.value,
+        ),
+    ],
+)
+async def test_play_without_previous_sound_falls_back_to_first_track(
+    device_class: type, state: dict[str, Any], expected_track_id: int
+) -> None:
+    """Play on an idle device with no prior sound starts the first available track."""
+    player, client = _player(device_class, state)
+
+    await player.async_media_play()
+
+    assert len(client.published) == 1
+    if device_class is RestMini:
+        assert client.published[0]["current"]["sound"]["id"] == expected_track_id
+    else:
+        assert client.published[0] == {"a": {"t": expected_track_id}}
+
+
+async def test_unknown_sound_mode_does_not_overwrite_last_sound_mode() -> None:
+    """An unknown sound mode stops playback without forgetting the last valid track."""
+    player, client = _player(RestMini, {"current": {"playing": "none", "sound": {"id": 0, "v": 0}}})
+
+    await player.async_select_sound_mode("Water")
+    await player.async_select_sound_mode("NotATrack")
+    client.published.clear()
+
+    await player.async_media_play()
+
+    assert len(client.published) == 1
+    assert client.published[0]["current"]["sound"]["id"] == RestMiniAudioTrack.Water.value

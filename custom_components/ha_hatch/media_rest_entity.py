@@ -61,6 +61,13 @@ class MediaRestEntity(HatchEntity[RestMini | RestPlus], MediaPlayerEntity):
                 | MediaPlayerEntityFeature.TURN_ON
                 | MediaPlayerEntityFeature.TURN_OFF
             )
+        self._last_sound_mode: str | None = self.sound_mode
+
+    def _handle_coordinator_update(self) -> None:
+        """Handle updated data from the coordinator."""
+        if (sound_mode := self.sound_mode) is not None:
+            self._last_sound_mode = sound_mode
+        super()._handle_coordinator_update()
 
     @property
     def state(self) -> MediaPlayerState | None:
@@ -73,9 +80,14 @@ class MediaRestEntity(HatchEntity[RestMini | RestPlus], MediaPlayerEntity):
 
     @property
     def sound_mode(self) -> str | None:
-        """Return the current sound mode, or None before the device reports one."""
+        """Return the current sound mode, or None when silent or unreported."""
         audio_track = self.rest_device.audio_track
-        return audio_track.name if audio_track is not None else None
+        if audio_track is None or audio_track in (
+            RestMiniAudioTrack.NONE,
+            RestPlusAudioTrack.NONE,
+        ):
+            return None
+        return audio_track.name
 
     @property
     def volume_level(self) -> float | None:
@@ -106,20 +118,31 @@ class MediaRestEntity(HatchEntity[RestMini | RestPlus], MediaPlayerEntity):
 
     @translate_command_errors
     async def async_media_play(self) -> None:
-        """Start playback."""
-        await self._async_set_track(self.sound_mode)
+        """Start or resume playback."""
+        sound_mode = (
+            self.sound_mode
+            or self._last_sound_mode
+            or next(iter(self._attr_sound_mode_list or []), None)
+        )
+        if sound_mode is None:
+            return
+        await self._async_set_track(sound_mode)
         if self.config_turn_on_media:
             await self.async_turn_on()
 
     @translate_command_errors
     async def async_media_stop(self) -> None:
         """Stop playback."""
+        if (sound_mode := self.sound_mode) is not None:
+            self._last_sound_mode = sound_mode
         await self._async_set_track(None)
 
     @translate_command_errors
     async def async_select_sound_mode(self, sound_mode: str) -> None:
         """Select a sound mode."""
         await self._async_set_track(sound_mode)
+        if self._attr_sound_mode_list and sound_mode in self._attr_sound_mode_list:
+            self._last_sound_mode = sound_mode
         if self.config_turn_on_media:
             await self.async_turn_on()
 
