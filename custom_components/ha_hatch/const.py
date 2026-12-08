@@ -4,7 +4,7 @@
 from homeassistant.const import Platform
 
 DOMAIN: str = "ha_hatch"
-VERSION: str = "2.0.3"
+VERSION: str = "2.0.4"
 
 # Integration Setting Constants
 CONFIG_FLOW_VERSION: int = 2
