@@ -1,6 +1,6 @@
 """Tests for the Hatch riot media player entity."""
 
-from unittest.mock import MagicMock
+from unittest.mock import MagicMock, patch
 
 from hatch_rest_api import (
     RestBaby,
@@ -208,3 +208,150 @@ def test_catalog_sound_attributes_without_custom_sounds() -> None:
     attributes = entity.extra_state_attributes or {}
     assert attributes["current_sound_title"] == "Meditative Flute"
     assert attributes["current_sound_filename"] == "flute.wav"
+
+
+@pytest.mark.parametrize(
+    ("device_class", "none_track"),
+    [
+        (RestIot, RIoTAudioTrack.NONE),
+        (RestBaby, RestBabyAudioTrack.NONE),
+    ],
+)
+def test_sound_mode_is_none_when_audio_track_is_none(
+    device_class: type, none_track: RIoTAudioTrack | RestBabyAudioTrack
+) -> None:
+    """A stopped RestIot or RestBaby reports sound_mode as None, not 'NONE'."""
+    entity, rest_device = _media_entity(device_class)
+    rest_device.audio_track = none_track
+
+    assert entity.sound_mode is None
+
+
+@pytest.mark.parametrize(
+    ("device_class", "none_track"),
+    [
+        (RestIot, RIoTAudioTrack.NONE),
+        (RestBaby, RestBabyAudioTrack.NONE),
+    ],
+)
+async def test_play_when_audio_track_is_none_starts_first_sound_instead_of_turning_off(
+    device_class: type, none_track: RIoTAudioTrack | RestBabyAudioTrack
+) -> None:
+    """Play on an idle RestIot or RestBaby with track NONE starts the first sound."""
+    entity, rest_device = _media_entity(device_class)
+    rest_device.audio_track = none_track
+
+    await entity.async_media_play()
+
+    rest_device.turn_off.assert_not_called()
+    assert rest_device.set_audio_track.called or rest_device.set_sound.called
+
+
+async def test_rest_iot_play_resumes_previous_track_after_stop() -> None:
+    """Pressing play after stopping a RestIot resumes the previous built-in track."""
+    entity, rest_device = _media_entity(RestIot)
+
+    await entity.async_select_sound_mode("BrownNoise")
+    await entity.async_media_stop()
+    rest_device.audio_track = RIoTAudioTrack.NONE
+    rest_device.is_playing = False
+    rest_device.set_audio_track.reset_mock()
+
+    await entity.async_media_play()
+
+    rest_device.set_audio_track.assert_called_once_with(RIoTAudioTrack.BrownNoise)
+
+
+async def test_rest_baby_play_resumes_previous_track_after_stop() -> None:
+    """Pressing play after stopping a RestBaby resumes the previous built-in track."""
+    track = next(t for t in RestBabyAudioTrack if t is not RestBabyAudioTrack.NONE)
+    entity, rest_device = _media_entity(RestBaby)
+
+    await entity.async_select_sound_mode(track.name)
+    await entity.async_media_stop()
+    rest_device.audio_track = RestBabyAudioTrack.NONE
+    rest_device.is_playing = False
+    rest_device.set_audio_track.reset_mock()
+
+    await entity.async_media_play()
+
+    rest_device.set_audio_track.assert_called_once_with(track)
+
+
+async def test_restore_v5_play_resumes_previous_catalog_sound_after_stop() -> None:
+    """Pressing play after stopping a RestoreV5 resumes the previous catalog sound."""
+    entity, rest_device = _media_entity(RestoreV5, RESTORE_CATALOG)
+
+    await entity.async_select_sound_mode("Meditative Flute")
+    await entity.async_media_stop()
+    rest_device.sound_id = NO_SOUND_ID
+    rest_device.is_playing = False
+    rest_device.set_sound.reset_mock()
+
+    await entity.async_media_play()
+
+    rest_device.set_sound.assert_called_once_with("Meditative Flute")
+
+
+async def test_rest_iot_play_resumes_custom_sound_after_stop() -> None:
+    """Pressing play after stopping resumes a previously selected custom sound."""
+    entity, rest_device = _media_entity(RestIot, custom_sounds=CUSTOM_SOUNDS)
+
+    await entity.async_select_sound_mode("ClassicOcean")
+    await entity.async_media_stop()
+    rest_device.audio_track = RIoTAudioTrack.NONE
+    rest_device.sound_id = NO_SOUND_ID
+    rest_device.is_playing = False
+    rest_device.set_sound.reset_mock()
+
+    await entity.async_media_play()
+
+    rest_device.set_sound.assert_called_once_with(CUSTOM_SOUNDS["ClassicOcean"])
+
+
+async def test_rest_iot_play_resumes_sound_started_externally() -> None:
+    """A sound reported via coordinator update is remembered after stopping."""
+    entity, rest_device = _media_entity(RestIot)
+
+    with patch.object(entity, "schedule_update_ha_state"):
+        rest_device.audio_track = RIoTAudioTrack.Ocean
+        rest_device.is_playing = True
+        entity._handle_coordinator_update()
+        rest_device.audio_track = RIoTAudioTrack.NONE
+        rest_device.is_playing = False
+        entity._handle_coordinator_update()
+
+    await entity.async_media_play()
+
+    rest_device.set_audio_track.assert_called_once_with(RIoTAudioTrack.Ocean)
+
+
+async def test_stop_remembers_currently_playing_sound_without_coordinator_update() -> None:
+    """Stopping remembers the active sound mode even without a prior coordinator update."""
+    entity, rest_device = _media_entity(RestIot)
+    rest_device.audio_track = RIoTAudioTrack.Rain
+    rest_device.is_playing = True
+
+    await entity.async_media_stop()
+    rest_device.audio_track = RIoTAudioTrack.NONE
+    rest_device.is_playing = False
+
+    await entity.async_media_play()
+
+    rest_device.set_audio_track.assert_called_once_with(RIoTAudioTrack.Rain)
+
+
+@pytest.mark.parametrize("invalid_sound", ["NONE", "NotASound"])
+async def test_invalid_sound_mode_does_not_overwrite_last_sound_mode(invalid_sound: str) -> None:
+    """Selecting NONE or an unknown sound does not overwrite the remembered last sound mode."""
+    entity, rest_device = _media_entity(RestIot)
+
+    await entity.async_select_sound_mode("BrownNoise")
+    await entity.async_select_sound_mode(invalid_sound)
+    rest_device.audio_track = RIoTAudioTrack.NONE
+    rest_device.is_playing = False
+    rest_device.set_audio_track.reset_mock()
+
+    await entity.async_media_play()
+
+    rest_device.set_audio_track.assert_called_once_with(RIoTAudioTrack.BrownNoise)
