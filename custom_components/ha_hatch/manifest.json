@@ -17,5 +17,5 @@
   "requirements": [
     "hatch-rest-api==1.45.1"
   ],
-  "version": "2.0.4"
+  "version": "2.0.5"
 }
