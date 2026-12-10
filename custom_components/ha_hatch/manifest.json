@@ -15,7 +15,7 @@
   ],
   "quality_scale": "platinum",
   "requirements": [
-    "hatch-rest-api==1.45.0"
+    "hatch-rest-api==1.45.1"
   ],
   "version": "2.0.4"
 }
