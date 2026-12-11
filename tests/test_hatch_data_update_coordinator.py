@@ -224,6 +224,29 @@ async def test_setup_turns_off_the_librarys_rate_limit_retries() -> None:
     assert get_rest_devices.await_args.kwargs["rate_limit_retries"] == 0
 
 
+async def test_mqtt_callbacks_accept_the_keyword_arguments_awscrt_passes() -> None:
+    """The interrupted and resumed callbacks tolerate awscrt's keyword arguments."""
+    email = "mqtt-callbacks@example.invalid"
+    coordinator = _update_coordinator(email)
+    expires = (datetime.now(UTC) + timedelta(hours=1)).timestamp()
+    get_rest_devices = AsyncMock(return_value=(MagicMock(), MagicMock(), [], expires))
+    try:
+        with (
+            patch.object(coordinator_module, "get_rest_devices", get_rest_devices),
+            patch.object(coordinator_module, "async_get_clientsession", MagicMock()),
+        ):
+            await coordinator._async_update_data()
+    finally:
+        _forget_backoff(email)
+
+    on_interrupted = get_rest_devices.await_args.kwargs["on_connection_interrupted"]
+    on_resumed = get_rest_devices.await_args.kwargs["on_connection_resumed"]
+
+    # awscrt.mqtt calls these with keyword arguments only.
+    on_interrupted(connection=MagicMock(), error=Exception("connection dropped"))
+    on_resumed(connection=MagicMock(), return_code=0, session_present=False)
+
+
 async def test_rate_limit_backs_off_in_the_coordinator() -> None:
     """A RateError goes straight to the coordinator's 15 minute backoff, which then doubles."""
     email = "rate-limited@example.invalid"
