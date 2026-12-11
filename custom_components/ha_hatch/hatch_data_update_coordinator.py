@@ -317,10 +317,21 @@ class HatchDataUpdateCoordinator(DataUpdateCoordinator[list[dict[str, Any]]]):
             await self._async_disconnect_mqtt()
             self._rest_device_unsub()
 
-            def disconnect() -> None:
+            def disconnect(**kwargs: Any) -> None:
+                """Log that the MQTT connection was interrupted.
+
+                Args:
+                    **kwargs: Keyword arguments awscrt passes (``connection``, ``error``).
+                """
                 _LOGGER.debug("disconnected")
 
-            def resumed() -> None:
+            def resumed(**kwargs: Any) -> None:
+                """Log that the MQTT connection was resumed.
+
+                Args:
+                    **kwargs: Keyword arguments awscrt passes (``connection``,
+                        ``return_code``, ``session_present``).
+                """
                 _LOGGER.debug("resumed")
 
             client_session = async_get_clientsession(self.hass)
