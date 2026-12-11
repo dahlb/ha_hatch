@@ -14,7 +14,7 @@
 | custom\_components/ha\_hatch/diagnostics.py                      |       36 |        0 |        8 |        1 |     98% |   67-\>74 |
 | custom\_components/ha\_hatch/favorite\_slots.py                  |       77 |        0 |       24 |        1 |     99% | 235-\>223 |
 | custom\_components/ha\_hatch/favorites.py                        |        9 |        0 |        2 |        0 |    100% |           |
-| custom\_components/ha\_hatch/hatch\_data\_update\_coordinator.py |      244 |        4 |       58 |        3 |     98% |174, 211, 321, 324, 574-\>exit |
+| custom\_components/ha\_hatch/hatch\_data\_update\_coordinator.py |      244 |        2 |       58 |        3 |     98% |174, 211, 585-\>exit |
 | custom\_components/ha\_hatch/hatch\_entity.py                    |       58 |        0 |       10 |        0 |    100% |           |
 | custom\_components/ha\_hatch/light.py                            |       35 |        0 |        8 |        0 |    100% |           |
 | custom\_components/ha\_hatch/light\_rest\_entity.py              |       41 |        0 |        4 |        0 |    100% |           |
@@ -34,7 +34,7 @@
 | custom\_components/ha\_hatch/services.py                         |       87 |        3 |       36 |        4 |     94% |108-\>101, 131, 158, 189 |
 | custom\_components/ha\_hatch/switch.py                           |      144 |        1 |       30 |        3 |     98% |92-\>96, 266-\>exit, 279 |
 | custom\_components/ha\_hatch/time.py                             |      116 |        0 |       22 |        2 |     99% |121-\>125, 237-\>exit |
-| **TOTAL**                                                        | **2505** |   **24** |  **596** |   **34** | **98%** |           |
+| **TOTAL**                                                        | **2505** |   **22** |  **596** |   **34** | **98%** |           |
 
 
 ## Setup coverage badge
