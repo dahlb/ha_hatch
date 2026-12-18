@@ -2,9 +2,6 @@ name: prek Autoupdate
 on:
   schedule:
     - cron: "0 2 * * *"
-  push:
-    branches:
-      - main
   workflow_dispatch:
 
 permissions:
