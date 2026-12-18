@@ -10,6 +10,12 @@ permissions:
   contents: write
   deployments: write
 
+# Never run two releases at once: a second run would compute the same version
+# from the same tags and race the first one's push.
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
 jobs:
   build:
     if: github.event.repository.fork == false
@@ -68,13 +74,25 @@ jobs:
           if ! git rev-parse -q --verify "refs/tags/$NEW_GIT_TAG" >/dev/null; then
             git tag "$NEW_GIT_TAG"
           fi
-      - name: Push changes
+      - name: Push release commit and tag
         if: ${{steps.semantic_release_info.outputs.new_release_published == 'true'}}
-        uses: ad-m/github-push-action@v1
-        with:
-          github_token: ${{secrets.GITHUB_TOKEN}}
-          branch: ${{ github.ref }}
-          tags: true
+        env:
+          NEW_GIT_TAG: ${{ steps.semantic_release_info.outputs.new_release_git_tag }}
+          BRANCH: ${{ github.ref_name }}
+        run: |
+          # The branch can move while the release runs; rebase the version bump
+          # onto it and retry instead of failing the release halfway.
+          for attempt in 1 2 3 4 5; do
+            git pull --rebase origin "$BRANCH"
+            git tag -f "$NEW_GIT_TAG"
+            if git push --atomic origin "HEAD:refs/heads/$BRANCH" "refs/tags/$NEW_GIT_TAG"; then
+              exit 0
+            fi
+            echo "Push rejected (attempt $attempt), retrying" >&2
+            sleep $((attempt * 5))
+          done
+          echo "Could not push $NEW_GIT_TAG after 5 attempts" >&2
+          exit 1
       - name: Create GitHub Release
         if: ${{steps.semantic_release_info.outputs.new_release_published == 'true'}}
         uses: softprops/action-gh-release@v3
