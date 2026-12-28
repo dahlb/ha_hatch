@@ -1,6 +1,11 @@
 {
   "domain": "ha_hatch",
   "name": "Hatch Rest Mini/Plus",
+  "categories": [
+    "health_wellbeing",
+    "media_entertainment.speakers_audio",
+    "lighting.bulbs_lamps"
+  ],
   "codeowners": [
     "@dahlb"
   ],
