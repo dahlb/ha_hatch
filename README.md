@@ -20,7 +20,7 @@
 | custom\_components/ha\_hatch/light\_rest\_entity.py              |       41 |        0 |        4 |        0 |    100% |           |
 | custom\_components/ha\_hatch/light\_restoreiot\_entity.py        |       56 |        1 |        8 |        1 |     97% |        67 |
 | custom\_components/ha\_hatch/light\_riot\_clock\_entity.py       |       63 |        0 |       14 |        0 |    100% |           |
-| custom\_components/ha\_hatch/light\_riot\_entity.py              |       53 |        0 |       10 |        0 |    100% |           |
+| custom\_components/ha\_hatch/light\_riot\_entity.py              |       57 |        0 |       10 |        0 |    100% |           |
 | custom\_components/ha\_hatch/media\_player.py                    |       25 |        0 |        4 |        0 |    100% |           |
 | custom\_components/ha\_hatch/media\_rest\_entity.py              |       80 |        2 |       24 |        3 |     95% |128, 147, 157-\>exit |
 | custom\_components/ha\_hatch/media\_riot\_entity.py              |      128 |        4 |       38 |        3 |     96% |128, 179, 186-187, 215-\>225 |
@@ -34,7 +34,7 @@
 | custom\_components/ha\_hatch/services.py                         |       87 |        3 |       36 |        4 |     94% |108-\>101, 131, 158, 189 |
 | custom\_components/ha\_hatch/switch.py                           |      144 |        1 |       30 |        3 |     98% |92-\>96, 266-\>exit, 279 |
 | custom\_components/ha\_hatch/time.py                             |      116 |        0 |       22 |        2 |     99% |121-\>125, 237-\>exit |
-| **TOTAL**                                                        | **2505** |   **22** |  **596** |   **34** | **98%** |           |
+| **TOTAL**                                                        | **2509** |   **22** |  **596** |   **34** | **98%** |           |
 
 
 ## Setup coverage badge
