@@ -354,3 +354,53 @@ async def test_restore_iot_brightness_only_turn_on_uses_the_last_color() -> None
     color = client.published[0]["current"]["color"]
     assert (color["r"], color["g"], color["b"]) == (0, 0, convert_from_hex(255))
     assert color["i"] == convert_from_percentage(49)
+
+
+# ---- White LED on the Rest 2nd gen -------------------------------------------------
+
+# The Hatch app's white: only the white LED, with every RGB channel at 0.
+RIOT_APP_WHITE = {
+    "current": {
+        "playing": "routine",
+        "sound": {"id": 19998},
+        "color": {"id": 233, "r": 0, "g": 0, "b": 0, "i": 6553, "w": 65535},
+    }
+}
+
+
+async def test_riot_brightness_only_keeps_the_white_led() -> None:
+    """Changing the brightness of the app's white must not replace it with grey."""
+    light, _, client = _light(LightRiotEntity, RestIot, RIOT_APP_WHITE)
+
+    await light.async_turn_on(**{ATTR_BRIGHTNESS: 3})
+
+    color = client.published[0]["current"]["color"]
+    assert (color["r"], color["g"], color["b"], color["w"]) == (0, 0, 0, 65535)
+    assert color["i"] == convert_from_percentage(1)
+
+
+@pytest.mark.parametrize(
+    ("kwargs", "percentage"), [({ATTR_BRIGHTNESS: 51}, 20), ({}, 10)], ids=["brightness", "plain"]
+)
+async def test_riot_turn_on_restores_the_white_led(kwargs: dict[str, Any], percentage: int) -> None:
+    """After the app's white was seen on, turning the light off and on brings it back."""
+    light, device, client = _light(LightRiotEntity, RestIot, RIOT_APP_WHITE)
+    assert light.is_on  # remembers the white LED
+    device._update_local_state(RIOT_OFF)
+    assert light.is_on is False
+
+    await light.async_turn_on(**kwargs)
+
+    color = client.published[0]["current"]["color"]
+    assert (color["r"], color["g"], color["b"], color["w"]) == (0, 0, 0, 65535)
+    assert color["i"] == convert_from_percentage(percentage)
+
+
+async def test_riot_choosing_a_color_turns_the_white_led_off() -> None:
+    """A color picked in Home Assistant replaces the app's white."""
+    light, _, client = _light(LightRiotEntity, RestIot, RIOT_APP_WHITE)
+
+    await light.async_turn_on(**{ATTR_RGB_COLOR: (255, 0, 0), ATTR_BRIGHTNESS: 255})
+
+    color = client.published[0]["current"]["color"]
+    assert (color["r"], color["g"], color["b"], color["w"]) == (convert_from_hex(255), 0, 0, 0)
